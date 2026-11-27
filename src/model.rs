@@ -231,7 +231,7 @@ pub struct EntityMetric {
     pub louvain_modularity: usize,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct PolicyFinding {
     pub rule_id: String,
     pub severity: String,
@@ -245,6 +245,48 @@ pub struct PolicyFinding {
     /// change.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suggested_fix: Option<RefactorSuggestion>,
+    /// The function a function-level finding is about.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub function: Option<String>,
+    /// What was measured, for a threshold finding: lines, complexity,
+    /// nesting depth or parameters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<usize>,
+    /// With `--compare REV`: whether the finding is new since REV, worse
+    /// than it was there, or as it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub change: Option<FindingChange>,
+    /// With git history: how often the file changed lately, which orders
+    /// findings (see `crate::churn`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub churn: Option<FindingChurn>,
+}
+
+/// How a finding compares with the same finding at the compared revision.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FindingChange {
+    /// Not found at the compared revision.
+    New,
+    /// Found there with a lower value or severity.
+    Worse,
+    /// Found there, as bad or worse.
+    Existing,
+}
+
+/// How often the file of a finding changed in the git window.
+#[derive(Debug, Clone, Serialize)]
+pub struct FindingChurn {
+    /// Commits touching the file in the last 90 days.
+    pub commits_90d: usize,
+    /// Where the file ranks by recent change, 0 (least) to 1 (most).
+    pub percentile: f64,
+    /// Among the files that change most (top quarter, with a few commits
+    /// lately): debt there costs the most.
+    pub hotspot: bool,
+    /// Not changed in the 90 days before the last commit: debt there costs
+    /// little until someone works on it.
+    pub cold: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -294,6 +336,9 @@ pub struct HealthReport {
     pub repo_bus_factor: usize,
     pub top_churn_files: Vec<GitFileStats>,
     pub top_co_changes: Vec<CoChangePair>,
+    /// With `--compare`: the commit the findings were compared with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compared_with: Option<String>,
 }
 
 // ── Git intelligence (available but not yet a stable API surface, same

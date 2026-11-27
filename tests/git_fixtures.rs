@@ -74,6 +74,95 @@ fn health_reports_git_signals_on_a_real_repo() {
     fs::remove_dir_all(&root).ok();
 }
 
+fn long_function(name: &str) -> String {
+    let mut text = format!(
+        "func {name}() -> void:
+"
+    );
+    for i in 0..45 {
+        text += &format!(
+            "    var v{i} := {i}
+"
+        );
+    }
+    text
+}
+
+#[test]
+fn compare_fails_only_on_new_debt() {
+    let root = unique_temp_dir("gdhealth-compare");
+    init_git_repo(&root);
+    write_config(&root);
+    write_file(
+        &root,
+        "player.gd",
+        &format!(
+            "extends Node
+
+{}",
+            long_function("old")
+        ),
+    );
+    commit_at(&root, "player", BASE_TIME, "alice", "alice@example.com");
+
+    // Old debt alone: failing on warnings passes once compared.
+    let args = [
+        "health",
+        "--root",
+        ".",
+        "--fail-on",
+        "warning",
+        "--format",
+        "json",
+    ];
+    let plain = run_gdhealth(&root, &[&args[..], &["--output", "a.json"]].concat());
+    assert!(!plain.status.success(), "the long function is a warning");
+    let compared = run_gdhealth(
+        &root,
+        &[&args[..], &["--output", "b.json", "--compare", "HEAD"]].concat(),
+    );
+    assert_success(&compared);
+
+    // A new long function, not committed yet, fails it.
+    write_file(
+        &root,
+        "player.gd",
+        &format!(
+            "extends Node
+
+{}
+
+{}",
+            long_function("old"),
+            long_function("added")
+        ),
+    );
+    let compared = run_gdhealth(
+        &root,
+        &[&args[..], &["--output", "c.json", "--compare", "HEAD"]].concat(),
+    );
+    assert!(!compared.status.success(), "the new function fails");
+    let report: Value =
+        serde_json::from_str(&fs::read_to_string(root.join("c.json")).unwrap()).unwrap();
+    let change_of = |function: &str| {
+        report["policy_findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["function"] == function && f["rule_id"] == "function_lines_threshold")
+            .map(|f| f["change"].as_str().unwrap().to_string())
+    };
+    assert_eq!(change_of("added").as_deref(), Some("new"));
+    assert_eq!(change_of("old").as_deref(), Some("existing"));
+    assert!(
+        report["compared_with"]
+            .as_str()
+            .is_some_and(|c| c.len() == 40)
+    );
+
+    fs::remove_dir_all(&root).ok();
+}
+
 #[test]
 fn not_a_git_repo_degrades_gracefully() {
     let root = unique_temp_dir("gdhealth-git-no-repo");

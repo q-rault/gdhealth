@@ -135,6 +135,7 @@ mod tests {
             line: None,
             related_files: vec!["a.gd".to_string(), "b.gd".to_string()],
             suggested_fix: None,
+            ..Default::default()
         }];
 
         annotate(&mut findings, &graph, &RefactoringConfig::default());
@@ -177,6 +178,7 @@ mod tests {
             line: None,
             related_files: cycle,
             suggested_fix: None,
+            ..Default::default()
         }];
 
         let config = RefactoringConfig {

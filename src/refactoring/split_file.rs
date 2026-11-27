@@ -115,6 +115,7 @@ fn detect_for_file(
             proposed_groups,
             modularity,
         }),
+        ..Default::default()
     })
 }
 

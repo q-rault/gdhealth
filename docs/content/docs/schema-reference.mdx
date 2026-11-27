@@ -156,8 +156,13 @@ Produced by `gdhealth policy --format json` and `gdhealth health` (bundle).
 | `line` | number \| null | Line number in the file, if applicable |
 | `related_files` | string[] | All files involved (e.g. both ends of a forbidden dependency) |
 | `suggested_fix` | RefactorSuggestion \| absent | Present only on `cycle_detected` and `split-file-candidate` findings gated to a concrete fix. Experimental. |
+| `function` | string \| absent | The function a function-level finding is about |
+| `value` | number \| absent | What a threshold finding measured: lines, complexity, nesting depth or parameters |
+| `change` | string \| absent | With `--compare`: `new`, `worse` or `existing` |
+| `churn` | FindingChurn \| absent | With git history: `{ commits_90d, percentile, hotspot, cold }` for the finding's file. `cold` means no commit in the 90 days before the last one |
 
-Findings are sorted: critical first, then by file path, then by line.
+Findings are sorted: critical first, then by file path, then by line. `gdhealth health` then orders
+the findings of each severity new and worse first (with `--compare`), then busiest file first.
 
 **`RefactorSuggestion`** (experimental — see [Stability guarantees](#stability-guarantees))
 
@@ -173,6 +178,7 @@ Tagged union on a `kind` field:
 ## `health.json`
 
 Produced by `gdhealth health`. The primary integration surface for gdsuite and automation.
+With `--compare`, `compared_with` holds the commit the findings were compared with.
 
 ```
 {

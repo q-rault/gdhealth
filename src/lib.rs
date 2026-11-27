@@ -1,5 +1,7 @@
 pub mod analysis;
+pub mod churn;
 pub mod cli;
+pub mod compare;
 pub mod config;
 pub mod defect_validation;
 pub mod discovery;

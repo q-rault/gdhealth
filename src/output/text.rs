@@ -142,12 +142,7 @@ pub fn render_policy(report: &PolicyReport) -> String {
         format!("findings: {}", report.findings.len()),
     ];
 
-    lines.extend(report.findings.iter().map(|finding| {
-        format!(
-            "- [{}] {}: {}",
-            finding.severity, finding.rule_id, finding.message
-        )
-    }));
+    lines.extend(report.findings.iter().map(|finding| finding_line(finding)));
 
     lines.join("\n")
 }
@@ -499,10 +494,28 @@ fn extend_policy_findings(lines: &mut Vec<String>, findings: &[PolicyFinding]) {
     }
 
     lines.push("policy findings:".to_string());
-    lines.extend(findings.iter().take(20).map(|finding| {
-        format!(
-            "- [{}] {}: {}",
-            finding.severity, finding.rule_id, finding.message
-        )
-    }));
+    lines.extend(
+        findings
+            .iter()
+            .take(20)
+            .map(|finding| finding_line(finding)),
+    );
+}
+
+/// `- [warning] rule: message`, with `(new)` or `(worse)` when compared with
+/// an older revision and `(cold file)` when nobody changed the file lately.
+fn finding_line(finding: &PolicyFinding) -> String {
+    let mut line = format!(
+        "- [{}] {}: {}",
+        finding.severity, finding.rule_id, finding.message
+    );
+    match finding.change {
+        Some(crate::model::FindingChange::New) => line += " (new)",
+        Some(crate::model::FindingChange::Worse) => line += " (worse)",
+        _ => {}
+    }
+    if finding.churn.as_ref().is_some_and(|churn| churn.cold) {
+        line += " (cold file)";
+    }
+    line
 }

@@ -12,7 +12,10 @@ use std::collections::BTreeMap;
 pub fn evaluate_policy(config: &Config, options: &CommandOptions) -> Result<PolicyReport> {
     let graph = build_graph(config, options)?;
     let metrics = compute_metrics(config, options)?;
-    let findings = collect_findings(config, &graph, &metrics)?;
+    let mut findings = collect_findings(config, &graph, &metrics)?;
+    crate::compare::compare(options, &mut findings, |options| {
+        Ok(evaluate_policy(config, options)?.findings)
+    })?;
 
     Ok(PolicyReport {
         metadata: OutputMetadata::default(),
@@ -28,6 +31,8 @@ pub fn enforce_fail_on(findings: &[PolicyFinding], fail_on: Option<&str>) -> Res
     let threshold = Severity::parse(raw_threshold)?;
     let matched = findings
         .iter()
+        // Compared with an older revision, what was already there passes.
+        .filter(|finding| finding.change != Some(crate::model::FindingChange::Existing))
         .filter(|finding| {
             Severity::parse(&finding.severity).is_ok_and(|severity| severity >= threshold)
         })
@@ -111,6 +116,7 @@ fn evaluate_forbidden_dependencies(
                     line: Some(edge.line),
                     related_files: vec![edge.from.clone(), edge.to.clone()],
                     suggested_fix: None,
+                    ..Default::default()
                 });
             }
         }
@@ -143,8 +149,10 @@ fn evaluate_file_thresholds(
                 ),
                 file: Some(file.file.clone()),
                 line: None,
+                value: Some(file.line_count),
                 related_files: vec![file.file.clone()],
                 suggested_fix: None,
+                ..Default::default()
             });
         }
     }
@@ -177,8 +185,11 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.line_count),
                 related_files: vec![function.file.clone()],
                 suggested_fix: None,
+                ..Default::default()
             });
         }
 
@@ -200,8 +211,11 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.cyclomatic_estimate),
                 related_files: vec![function.file.clone()],
                 suggested_fix: None,
+                ..Default::default()
             });
         }
 
@@ -223,8 +237,11 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.max_nesting_depth),
                 related_files: vec![function.file.clone()],
                 suggested_fix: None,
+                ..Default::default()
             });
         }
 
@@ -241,8 +258,11 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.parameter_count),
                 related_files: vec![function.file.clone()],
                 suggested_fix: None,
+                ..Default::default()
             });
         }
     }
@@ -282,6 +302,7 @@ fn evaluate_cycles(
             line: None,
             related_files: cycle.clone(),
             suggested_fix: None,
+            ..Default::default()
         });
     }
 
@@ -329,7 +350,7 @@ fn threshold_severity(value: usize, warn: usize, critical: usize) -> Option<Seve
     }
 }
 
-fn severity_rank(value: &str) -> usize {
+pub(crate) fn severity_rank(value: &str) -> usize {
     Severity::parse(value)
         .map(|severity| severity.rank())
         .unwrap_or(0)
@@ -519,6 +540,7 @@ mod tests {
                 line: None,
                 related_files: vec![],
                 suggested_fix: None,
+                ..Default::default()
             },
             PolicyFinding {
                 rule_id: "y".to_string(),
@@ -528,6 +550,7 @@ mod tests {
                 line: None,
                 related_files: vec![],
                 suggested_fix: None,
+                ..Default::default()
             },
         ];
 

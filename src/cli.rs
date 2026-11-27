@@ -131,4 +131,27 @@ pub struct CommandOptions {
         help = "Skip git-derived signals (churn, ownership, co-change) even if [git] enabled = true in config"
     )]
     pub no_git: bool,
+
+    #[arg(
+        long,
+        value_name = "REV",
+        help = "policy and health: mark each finding new, worse or existing against the project where this branch left REV (their merge base), e.g. origin/main. With --fail-on, only new and worse findings count"
+    )]
+    pub compare: Option<String>,
+}
+
+impl CommandOptions {
+    /// The same options for the project at `root`, without git history or
+    /// comparison: what `--compare` analyzes the older project with.
+    pub fn at(&self, root: PathBuf) -> CommandOptions {
+        CommandOptions {
+            root,
+            format: self.format,
+            output: None,
+            include_tests: self.include_tests,
+            fail_on: None,
+            no_git: true,
+            compare: None,
+        }
+    }
 }
