@@ -1487,7 +1487,7 @@ mod tests {
         );
         let page = crate::output::page::build("fix</script>ture", &graph, &metrics, &[], &no_git, None);
         let html = crate::output::page::render(&page).expect("render page");
-        assert!(html.contains(">Priorities</button>"));
+        assert!(html.contains(">What to fix</button>"));
         assert!(html.contains("<title>fix&lt;/script&gt;ture · code health</title>"));
         // The data cannot end the script element it sits in.
         assert!(html.contains(r"fix<\/script>ture"));

@@ -74,6 +74,7 @@ pub fn compute_metrics(config: &Config, options: &CommandOptions) -> Result<Metr
                     function.parameter_count,
                     function.line_count,
                 ),
+                spots: function.spots,
             })
             .collect::<Vec<_>>();
 
@@ -333,6 +334,7 @@ pub(crate) struct FunctionAnalysis {
     cyclomatic_estimate: usize,
     max_nesting_depth: usize,
     parameter_count: usize,
+    spots: crate::model::Spots,
 }
 
 #[cfg(test)]
@@ -353,6 +355,7 @@ pub(crate) fn analyze_tree(tree: &gdsyntax::SyntaxTree) -> FileAnalysis {
             cyclomatic_estimate: 1 + shape.branch_count,
             max_nesting_depth: shape.max_nesting_depth,
             parameter_count: shape.parameter_count,
+            spots: shape.spots,
         })
         .collect();
     FileAnalysis { functions }
@@ -484,6 +487,46 @@ class Inner:
     }
 
     #[test]
+    fn finds_where_a_function_branches_and_nests() {
+        let analysis = analyze_file(
+            "sample.gd",
+            r#"
+func act(kind, a, b, c):
+    if a and b and c:
+        pass
+    for item in items:
+        if item.ready:
+            match kind:
+                1:
+                    pass
+                2:
+                    pass
+                3:
+                    pass
+    if kind == 1:
+        pass
+    elif kind == 2:
+        pass
+    elif kind == 3:
+        pass
+"#,
+        );
+        let spots = &function(&analysis, "act").spots;
+        let branching: Vec<_> = spots
+            .branching
+            .iter()
+            .map(|spot| (spot.line, spot.kind, spot.count))
+            .collect();
+        assert_eq!(
+            branching,
+            [(3, "condition", 2), (7, "match", 3), (14, "if", 3)]
+        );
+        assert_eq!(spots.deepest, Some((9, vec!["for", "if", "match"])));
+        let blocks: Vec<_> = spots.blocks.iter().map(|b| (b.kind, b.start, b.end)).collect();
+        assert_eq!(blocks, [("if", 3, 4), ("for", 5, 13), ("if", 14, 19)]);
+    }
+
+    #[test]
     fn measures_property_accessors_but_does_not_count_them_as_methods() {
         let analysis = analyze_file(
             "sample.gd",
@@ -560,6 +603,7 @@ func heal():
                 max_nesting_depth: 2,
                 parameter_count: 2,
                 hotspot_score: 21,
+                spots: Default::default(),
             },
             FunctionMetric {
                 file: "a.gd".to_string(),
@@ -572,6 +616,7 @@ func heal():
                 max_nesting_depth: 3,
                 parameter_count: 1,
                 hotspot_score: 28,
+                spots: Default::default(),
             },
         ];
 

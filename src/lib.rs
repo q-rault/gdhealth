@@ -1,3 +1,4 @@
+pub mod advice;
 pub mod analysis;
 pub mod churn;
 pub mod cli;

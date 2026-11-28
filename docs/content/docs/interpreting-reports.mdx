@@ -124,7 +124,7 @@ Each finding has a `rule_id`, `severity`, `message`, `file`, and optionally `lin
 | `forbidden_dependency` | A dependency edge crosses a boundary defined in `[[policy.forbidden_dependencies]]` |
 | `file_lines_threshold` | A file exceeds `file_lines_warn` or `file_lines_critical` |
 | `function_lines_threshold` | A function exceeds `function_lines_warn` or `function_lines_critical` |
-| `cyclomatic_threshold` | A function's cyclomatic estimate exceeds `cyclomatic_warn` or `cyclomatic_critical` |
+| `cyclomatic_threshold` | A function's complexity (1, plus each `if`, `elif`, loop, `match` branch, `and`, `or`: how many paths run through it) exceeds `cyclomatic_warn` or `cyclomatic_critical` |
 | `nesting_threshold` | A function's max nesting depth exceeds `nesting_warn` or `nesting_critical` |
 | `parameters_threshold` | A function has more than `parameters_warn` parameters (always `warning`) |
 | `cycle_detected` | A dependency cycle was found and not suppressed by `allow_cycles` |

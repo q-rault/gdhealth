@@ -9,7 +9,8 @@
 //! `for`, `while` and `match`, inline ones (`if x: return`) included; a
 //! lambda's body belongs to the function around it and adds no level.
 
-use crate::parser::syntax::{declaration_start_line, last_code_line};
+use crate::model::{Block, Branching, Spots};
+use crate::parser::syntax::{declaration_start_line, first_code_line, last_code_line};
 use gdsyntax::ast::{AstNode, BinaryOp, Expr, Member, Pattern, Stmt, Suite};
 use gdsyntax::{SyntaxKind, SyntaxNode, SyntaxTree};
 use std::collections::BTreeMap;
@@ -34,6 +35,8 @@ pub(crate) struct FunctionShape {
     pub branch_count: usize,
     pub max_nesting_depth: usize,
     pub parameter_count: usize,
+    /// Where the function is hard to read, for advice on what to change.
+    pub spots: Spots,
 }
 
 /// Every `func` in the file, inner classes included, and every property
@@ -125,10 +128,31 @@ fn shape_of(
     let end_line = last_code_line(tree, node)
         .unwrap_or(start_line)
         .max(start_line);
-    let mut walk = Complexity::default();
+    let mut walk = Complexity {
+        tree,
+        decisions: 0,
+        max_depth: 0,
+        path: Vec::new(),
+        spots: Spots::default(),
+    };
     let mut code_lines = std::collections::BTreeSet::new();
     if let Some(body) = body {
         walk.node(body.syntax(), 0);
+        for stmt in body.statements() {
+            let kind = match stmt {
+                Stmt::If(_) => "if",
+                Stmt::For(_) => "for",
+                Stmt::While(_) => "while",
+                Stmt::Match(_) => "match",
+                _ => continue,
+            };
+            if let (Some(start), Some(end)) = (
+                first_code_line(tree, stmt.syntax()),
+                last_code_line(tree, stmt.syntax()),
+            ) {
+                walk.spots.blocks.push(Block { kind, start, end });
+            }
+        }
         code_lines.extend(
             gdsyntax::ast::code_tokens(body.syntax())
                 .map(|token| tree.position(usize::from(token.text_range().start())).line),
@@ -143,16 +167,20 @@ fn shape_of(
         branch_count: walk.decisions,
         max_nesting_depth: walk.max_depth,
         parameter_count,
+        spots: walk.spots,
     })
 }
 
-#[derive(Default)]
-struct Complexity {
+struct Complexity<'a> {
+    tree: &'a SyntaxTree,
     decisions: usize,
     max_depth: usize,
+    /// The blocks the walk is in, outermost first.
+    path: Vec<&'static str>,
+    spots: Spots,
 }
 
-impl Complexity {
+impl Complexity<'_> {
     /// Visit every statement and expression under `node`, which sits at
     /// nesting `depth`.
     fn node(&mut self, node: &SyntaxNode, depth: usize) {
@@ -167,16 +195,44 @@ impl Complexity {
         }
     }
 
-    fn block(&mut self, body: Option<Suite>, depth: usize) {
-        self.max_depth = self.max_depth.max(depth);
+    fn block(&mut self, kind: &'static str, body: Option<Suite>, depth: usize) {
+        self.path.push(kind);
+        if depth > self.max_depth {
+            self.max_depth = depth;
+            let line = body
+                .as_ref()
+                .and_then(|body| first_code_line(self.tree, body.syntax()));
+            if let Some(line) = line {
+                self.spots.deepest = Some((line, self.path.clone()));
+            }
+        }
         if let Some(body) = body {
             self.node(body.syntax(), depth);
         }
+        self.path.pop();
+    }
+
+    fn line(&self, node: &SyntaxNode) -> usize {
+        first_code_line(self.tree, node).unwrap_or(0)
     }
 
     fn condition(&mut self, condition: Option<Expr>, depth: usize) {
         self.decisions += 1;
         if let Some(condition) = condition {
+            let joins = std::iter::once(condition.syntax().clone())
+                .chain(condition.syntax().descendants().skip(1))
+                .filter_map(Expr::cast)
+                .filter(|expr| {
+                    matches!(expr, Expr::Binary(binary) if matches!(binary.op(), Some(BinaryOp::And | BinaryOp::Or)))
+                })
+                .count();
+            if joins >= 2 {
+                self.spots.branching.push(Branching {
+                    line: self.line(condition.syntax()),
+                    kind: "condition",
+                    count: joins,
+                });
+            }
             self.expr(&condition, depth);
         }
     }
@@ -184,29 +240,48 @@ impl Complexity {
     fn stmt(&mut self, stmt: &Stmt, depth: usize) {
         match stmt {
             Stmt::If(if_stmt) => {
+                let branches = 1 + if_stmt.elif_clauses().count();
+                if branches >= 3 {
+                    self.spots.branching.push(Branching {
+                        line: self.line(if_stmt.syntax()),
+                        kind: "if",
+                        count: branches,
+                    });
+                }
                 self.condition(if_stmt.condition(), depth);
-                self.block(if_stmt.body(), depth + 1);
+                self.block("if", if_stmt.body(), depth + 1);
                 for elif in if_stmt.elif_clauses() {
                     self.condition(elif.condition(), depth);
-                    self.block(elif.body(), depth + 1);
+                    self.block("elif", elif.body(), depth + 1);
                 }
                 if let Some(else_clause) = if_stmt.else_clause() {
-                    self.block(else_clause.body(), depth + 1);
+                    self.block("else", else_clause.body(), depth + 1);
                 }
             }
             Stmt::While(while_stmt) => {
                 self.condition(while_stmt.condition(), depth);
-                self.block(while_stmt.body(), depth + 1);
+                self.block("while", while_stmt.body(), depth + 1);
             }
             Stmt::For(for_stmt) => {
                 self.condition(for_stmt.iterable(), depth);
-                self.block(for_stmt.body(), depth + 1);
+                self.block("for", for_stmt.body(), depth + 1);
             }
             Stmt::Match(match_stmt) => {
                 if let Some(subject) = match_stmt.subject() {
                     self.expr(&subject, depth);
                 }
-                self.max_depth = self.max_depth.max(depth + 1);
+                let branches = match_stmt
+                    .branches()
+                    .flat_map(|branch| branch.patterns().collect::<Vec<_>>())
+                    .filter(|pattern| !is_catch_all(pattern))
+                    .count();
+                if branches >= 3 {
+                    self.spots.branching.push(Branching {
+                        line: self.line(match_stmt.syntax()),
+                        kind: "match",
+                        count: branches,
+                    });
+                }
                 for branch in match_stmt.branches() {
                     for pattern in branch.patterns() {
                         if !is_catch_all(&pattern) {
@@ -218,7 +293,7 @@ impl Complexity {
                     if let Some(guard) = branch.guard() {
                         self.condition(guard.condition(), depth + 1);
                     }
-                    self.block(branch.body(), depth + 1);
+                    self.block("match", branch.body(), depth + 1);
                 }
             }
             other => self.node(other.syntax(), depth),

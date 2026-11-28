@@ -159,6 +159,7 @@ Produced by `gdhealth policy --format json` and `gdhealth health` (bundle).
 | `suggested_fix` | RefactorSuggestion \| absent | Present only on `cycle_detected` and `split-file-candidate` findings gated to a concrete fix. Experimental. |
 | `function` | string \| absent | The function a function-level finding is about |
 | `value` | number \| absent | What a threshold finding measured: lines, complexity, nesting depth or parameters |
+| `hints` | array \| absent | What to do about it: `{line?, text}`, plain sentences naming the place in the code (the biggest `match` or `if`/`elif` chain of a complex function, a block of a long function that could be its own, the deepest line of a nested one) |
 | `change` | string \| absent | With `--compare`: `new`, `worse` or `existing` |
 | `churn` | FindingChurn \| absent | With git history: `{ commits_90d, percentile, hotspot, cold }` for the finding's file. `cold` means no commit in the 90 days before the last one |
 

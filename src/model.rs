@@ -82,7 +82,42 @@ pub struct FunctionMetric {
     pub max_nesting_depth: usize,
     pub parameter_count: usize,
     pub hotspot_score: usize,
+    /// Where its measures come from, for the advice on findings.
+    #[serde(skip)]
+    pub spots: Spots,
 }
+
+/// Where in a function its measures come from.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Spots {
+    /// The places with several branches: matches, `if`/`elif` chains, and
+    /// conditions with several `and`/`or`.
+    pub branching: Vec<Branching>,
+    /// The deepest block: the line it starts on, and the blocks it is in,
+    /// outermost first (`for`, `if`, `match`...).
+    pub deepest: Option<(usize, Vec<&'static str>)>,
+    /// The statements of the body that hold a block (`if`, `for`, `while`,
+    /// `match`), with their first and last line: what could become a
+    /// function of its own.
+    pub blocks: Vec<Block>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Branching {
+    pub line: usize,
+    /// `match`, `if` (an `if` with its `elif`s) or `condition`.
+    pub kind: &'static str,
+    /// Its branches, or the `and`/`or` of a condition.
+    pub count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Block {
+    pub kind: &'static str,
+    pub start: usize,
+    pub end: usize,
+}
+
 
 #[derive(Debug, Clone, Serialize)]
 pub struct FileMetric {
@@ -272,6 +307,17 @@ pub struct PolicyFinding {
     /// findings (see `crate::churn`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub churn: Option<FindingChurn>,
+    /// What to do about it, where it applies: plain sentences, each with the
+    /// line it is about when there is one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hints: Vec<Hint>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Hint {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
+    pub text: String,
 }
 
 /// How a finding compares with the same finding at the compared revision.

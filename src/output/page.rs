@@ -95,6 +95,8 @@ struct Finding {
     value: Option<usize>,
     change: Option<&'static str>,
     suggestion: Option<String>,
+    /// What to do, where: see `crate::advice`.
+    hints: Vec<crate::model::Hint>,
     related: Vec<String>,
 }
 
@@ -286,6 +288,7 @@ fn finding(finding: &PolicyFinding) -> Finding {
             FindingChange::Existing => "existing",
         }),
         suggestion: finding.suggested_fix.as_ref().map(suggestion),
+        hints: finding.hints.clone(),
         related: finding.related_files.clone(),
     }
 }

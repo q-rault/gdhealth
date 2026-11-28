@@ -147,6 +147,7 @@ fn evaluate_file_thresholds(
                 line: None,
                 value: Some(file.line_count),
                 related_files: vec![file.file.clone()],
+                hints: crate::advice::file_length(),
                 suggested_fix: None,
                 ..Default::default()
             });
@@ -184,6 +185,7 @@ fn evaluate_function_thresholds(
                 function: Some(function.function_name.clone()),
                 value: Some(function.line_count),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::length(function),
                 suggested_fix: None,
                 ..Default::default()
             });
@@ -198,7 +200,7 @@ fn evaluate_function_thresholds(
                 rule_id: "cyclomatic_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{}::{} has cyclomatic estimate {} (warn above {}, critical above {})",
+                    "{}::{} has complexity {} (warn above {}, critical above {})",
                     function.file,
                     function.function_name,
                     function.cyclomatic_estimate,
@@ -210,6 +212,7 @@ fn evaluate_function_thresholds(
                 function: Some(function.function_name.clone()),
                 value: Some(function.cyclomatic_estimate),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::complexity(function),
                 suggested_fix: None,
                 ..Default::default()
             });
@@ -236,6 +239,7 @@ fn evaluate_function_thresholds(
                 function: Some(function.function_name.clone()),
                 value: Some(function.max_nesting_depth),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::nesting(function),
                 suggested_fix: None,
                 ..Default::default()
             });
@@ -257,6 +261,7 @@ fn evaluate_function_thresholds(
                 function: Some(function.function_name.clone()),
                 value: Some(function.parameter_count),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::parameters(function),
                 suggested_fix: None,
                 ..Default::default()
             });
@@ -302,6 +307,7 @@ fn evaluate_cycles(
             file: cycle.first().cloned(),
             line: None,
             related_files: cycle.clone(),
+            hints: crate::advice::cycle(severity == Severity::Warning),
             suggested_fix: None,
             ..Default::default()
         });
@@ -502,6 +508,7 @@ mod tests {
                 max_nesting_depth: 7,
                 parameter_count: 6,
                 hotspot_score: 99,
+                spots: Default::default(),
             }],
             entities: Vec::new(),
             signal_flow: crate::model::SignalFlowReport {
