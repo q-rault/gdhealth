@@ -25,7 +25,7 @@ top functions:
 cycles:
 - net/network_replay_artifact.gd
 policy findings:
-- [critical] function_lines_threshold: terrain_grid.gd::_cast_light spans 90 lines (warn 40, critical 80)
+- [critical] function_lines_threshold: terrain_grid.gd::_cast_light has 90 lines of code (warn above 40, critical above 80)
 ```
 
 ---
@@ -121,7 +121,7 @@ Each finding has a `rule_id`, `severity`, `message`, `file`, and optionally `lin
 | `function_lines_threshold` | A function exceeds `function_lines_warn` or `function_lines_critical` |
 | `cyclomatic_threshold` | A function's cyclomatic estimate exceeds `cyclomatic_warn` or `cyclomatic_critical` |
 | `nesting_threshold` | A function's max nesting depth exceeds `nesting_warn` or `nesting_critical` |
-| `parameters_threshold` | A function has ≥ `parameters_warn` parameters (always `warning`) |
+| `parameters_threshold` | A function has more than `parameters_warn` parameters (always `warning`) |
 | `cycle_detected` | A dependency cycle was found and not suppressed by `allow_cycles` |
 
 ### When to act vs when to ignore

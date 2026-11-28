@@ -292,7 +292,7 @@ pub(crate) fn analyze_tree(tree: &gdsyntax::SyntaxTree) -> FileAnalysis {
             function_name: shape.name,
             start_line: shape.start_line,
             end_line: shape.end_line,
-            line_count: shape.end_line - shape.start_line + 1,
+            line_count: shape.code_lines,
             branch_count: shape.branch_count,
             cyclomatic_estimate: 1 + shape.branch_count,
             max_nesting_depth: shape.max_nesting_depth,
@@ -449,7 +449,9 @@ func heal():
         assert_eq!((setter.start_line, setter.end_line), (3, 6));
         assert_eq!(setter.branch_count, 1);
         assert_eq!(setter.parameter_count, 1);
-        assert_eq!(function(&analysis, "hp.get").line_count, 2);
+        // Lines of code in the body, as gdtidy counts them.
+        assert_eq!(setter.line_count, 3);
+        assert_eq!(function(&analysis, "hp.get").line_count, 1);
         // The accessor's `if` does not leak into a neighbouring function.
         assert_eq!(function(&analysis, "heal").branch_count, 0);
         assert_eq!(analysis.method_count(), 1);

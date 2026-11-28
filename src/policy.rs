@@ -141,7 +141,7 @@ fn evaluate_file_thresholds(
                 rule_id: "file_lines_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{} has {} lines (warn {}, critical {})",
+                    "{} has {} lines (warn above {}, critical above {})",
                     file.file,
                     file.line_count,
                     thresholds.file_lines_warn,
@@ -176,7 +176,7 @@ fn evaluate_function_thresholds(
                 rule_id: "function_lines_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{}::{} spans {} lines (warn {}, critical {})",
+                    "{}::{} has {} lines of code (warn above {}, critical above {})",
                     function.file,
                     function.function_name,
                     function.line_count,
@@ -202,7 +202,7 @@ fn evaluate_function_thresholds(
                 rule_id: "cyclomatic_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{}::{} has cyclomatic estimate {} (warn {}, critical {})",
+                    "{}::{} has cyclomatic estimate {} (warn above {}, critical above {})",
                     function.file,
                     function.function_name,
                     function.cyclomatic_estimate,
@@ -228,7 +228,7 @@ fn evaluate_function_thresholds(
                 rule_id: "nesting_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{}::{} has nesting depth {} (warn {}, critical {})",
+                    "{}::{} has nesting depth {} (warn above {}, critical above {})",
                     function.file,
                     function.function_name,
                     function.max_nesting_depth,
@@ -245,12 +245,12 @@ fn evaluate_function_thresholds(
             });
         }
 
-        if function.parameter_count >= thresholds.parameters_warn {
+        if function.parameter_count > thresholds.parameters_warn {
             findings.push(PolicyFinding {
                 rule_id: "parameters_threshold".to_string(),
                 severity: Severity::Warning.to_string(),
                 message: format!(
-                    "{}::{} has {} parameters (warn {})",
+                    "{}::{} has {} parameters (warn above {})",
                     function.file,
                     function.function_name,
                     function.parameter_count,
@@ -341,9 +341,11 @@ fn is_allowlisted_cycle(cycle: &[String], allowlist: &Option<GlobSet>) -> bool {
 }
 
 fn threshold_severity(value: usize, warn: usize, critical: usize) -> Option<Severity> {
-    if value >= critical {
+    // A limit is the most allowed, as in gdtidy and most linters: warn 40
+    // lets 40 through and flags 41.
+    if value > critical {
         Some(Severity::Critical)
-    } else if value >= warn {
+    } else if value > warn {
         Some(Severity::Warning)
     } else {
         None

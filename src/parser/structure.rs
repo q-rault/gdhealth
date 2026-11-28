@@ -28,6 +28,9 @@ pub(crate) struct FunctionShape {
     pub name: String,
     pub start_line: usize,
     pub end_line: usize,
+    /// Lines of the body with code on them, as gdtidy's
+    /// `max-function-lines` counts: blank and comment lines left out.
+    pub code_lines: usize,
     pub branch_count: usize,
     pub max_nesting_depth: usize,
     pub parameter_count: usize,
@@ -123,14 +126,20 @@ fn shape_of(
         .unwrap_or(start_line)
         .max(start_line);
     let mut walk = Complexity::default();
+    let mut code_lines = std::collections::BTreeSet::new();
     if let Some(body) = body {
         walk.node(body.syntax(), 0);
+        code_lines.extend(
+            gdsyntax::ast::code_tokens(body.syntax())
+                .map(|token| tree.position(usize::from(token.text_range().start())).line),
+        );
     }
     Some(FunctionShape {
         kind,
         name,
         start_line,
         end_line,
+        code_lines: code_lines.len(),
         branch_count: walk.decisions,
         max_nesting_depth: walk.max_depth,
         parameter_count,
