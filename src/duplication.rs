@@ -118,7 +118,8 @@ fn collect_clone_pairs(
     window: usize,
 ) -> Vec<ClonePair> {
     let mut clones = Vec::new();
-    let mut accepted_ranges = BTreeMap::<(usize, usize), Vec<(usize, usize)>>::new();
+    // (file a, file b) → (start a, start b, length) of the copies found.
+    let mut accepted_ranges = BTreeMap::<(usize, usize), Vec<(usize, usize, usize)>>::new();
 
     for occurrences in buckets.values() {
         if occurrences.len() < 2 || occurrences.len() > MAX_BUCKET_SIZE {
@@ -139,27 +140,33 @@ fn collect_clone_pairs(
                     continue; // hash collision, not a real match
                 }
 
-                let (fa, fb, sa, sb) = if file_a <= file_b {
+                let (fa, fb, sa, sb) = if (file_a, start_a) <= (file_b, start_b) {
                     (file_a, file_b, start_a, start_b)
                 } else {
                     (file_b, file_a, start_b, start_a)
                 };
 
                 let entry = accepted_ranges.entry((fa, fb)).or_default();
-                let already_covered = entry.iter().any(|&(existing_a, existing_b)| {
-                    existing_a.abs_diff(sa) < window && existing_b.abs_diff(sb) < window
+                let already_covered = entry.iter().any(|&(existing_a, existing_b, length)| {
+                    // On the same diagonal and inside an accepted copy.
+                    sa >= existing_a && sa < existing_a + length && sb + existing_a == existing_b + sa
                 });
                 if already_covered {
                     continue;
                 }
-                entry.push((sa, sb));
+                // The window is where a copy was found: grow it both ways
+                // to the whole copy, so that its size is the copy's.
+                let (sa, sb, length) = grow(&files_tokens[fa], &files_tokens[fb], fa == fb, sa, sb, window);
+                entry.push((sa, sb, length));
 
                 clones.push(ClonePair {
                     file_a: files_tokens[fa].path.clone(),
                     start_line_a: files_tokens[fa].lines[sa],
+                    end_line_a: files_tokens[fa].lines[sa + length - 1],
                     file_b: files_tokens[fb].path.clone(),
                     start_line_b: files_tokens[fb].lines[sb],
-                    token_count: window,
+                    end_line_b: files_tokens[fb].lines[sb + length - 1],
+                    token_count: length,
                 });
             }
         }
@@ -173,6 +180,33 @@ fn collect_clone_pairs(
             .then_with(|| left.start_line_b.cmp(&right.start_line_b))
     });
     clones
+}
+
+/// The copy at `sa` in `a` and `sb` in `b`, `window` tokens long, grown
+/// while the tokens before and after it match: its start in each, and its
+/// length. In one file, the two never overlap.
+fn grow(
+    a: &FileTokens,
+    b: &FileTokens,
+    same_file: bool,
+    mut sa: usize,
+    mut sb: usize,
+    window: usize,
+) -> (usize, usize, usize) {
+    let mut length = window;
+    while sa > 0 && sb > 0 && a.kind_ids[sa - 1] == b.kind_ids[sb - 1] {
+        sa -= 1;
+        sb -= 1;
+        length += 1;
+    }
+    while sa + length < a.kind_ids.len()
+        && sb + length < b.kind_ids.len()
+        && a.kind_ids[sa + length] == b.kind_ids[sb + length]
+        && !(same_file && sa + length >= sb)
+    {
+        length += 1;
+    }
+    (sa, sb, length)
 }
 
 fn mod_pow(mut base: u128, mut exp: u64, modulus: u128) -> u128 {
@@ -265,6 +299,10 @@ mod tests {
         let pair = &report.clones[0];
         assert_eq!(pair.file_a, "a.gd");
         assert_eq!(pair.file_b, "b.gd");
+        // The whole copy, not the 20-token window that found it.
+        assert_eq!(report.clones.len(), 1);
+        assert!(pair.token_count > 20, "{pair:?}");
+        assert_eq!((pair.start_line_a, pair.end_line_a), (1, 10));
 
         std::fs::remove_dir_all(&root).ok();
     }

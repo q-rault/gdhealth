@@ -88,8 +88,9 @@ Produced by `gdhealth metrics --format json` and `gdhealth health` (bundle).
 | Field | Type | Description |
 |---|---|---|
 | `file_a` / `file_b` | string | The two files involved |
-| `start_line_a` / `start_line_b` | number | Start line of the matching block in each file |
-| `token_count` | number | Size of the matching token window (`[duplication].min_token_window`) |
+| `start_line_a` / `start_line_b` | number | First line of the copy in each file |
+| `end_line_a` / `end_line_b` | number | Last line of the copy in each file |
+| `token_count` | number | Tokens in the copy: at least `[duplication].min_token_window`, which is the smallest copy reported |
 
 **`FileMetric`**
 

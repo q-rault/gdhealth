@@ -154,8 +154,11 @@ pub struct UnresolvedSignalReference {
 pub struct ClonePair {
     pub file_a: String,
     pub start_line_a: usize,
+    pub end_line_a: usize,
     pub file_b: String,
     pub start_line_b: usize,
+    pub end_line_b: usize,
+    /// How many tokens the copy has.
     pub token_count: usize,
 }
 

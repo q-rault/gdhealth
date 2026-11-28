@@ -537,6 +537,7 @@ func _ready():
     health_changed.connect(_on_health_changed)
     other.health_changed.emit(3)
     other.connect("health_changed", _on_health_changed)
+    button.pressed.connect(_on_health_changed)
     print("health_changed.emit()") # connect("health_changed")
 func _on_health_changed(_current: int):
     pass
@@ -567,11 +568,13 @@ func _on_health_changed(_current: int):
         .find(|file| file["file"] == "player.gd")
         .unwrap();
     assert_eq!(player["signal_count"].as_u64(), Some(1));
-    assert_eq!(player["signal_emit_count"].as_u64(), Some(2));
-    assert_eq!(player["signal_connection_count"].as_u64(), Some(2));
+    // `other.health_changed` is the player's too, the one script declaring
+    // it; `button.pressed` is the engine's.
+    assert_eq!(player["signal_emit_count"].as_u64(), Some(3));
+    assert_eq!(player["signal_connection_count"].as_u64(), Some(3));
     assert_eq!(
         player["unresolved_signal_reference_count"].as_u64(),
-        Some(2)
+        Some(1)
     );
     assert_eq!(metrics["signal_flow"]["files"][0]["file"], "other.gd");
     assert_eq!(
@@ -579,7 +582,7 @@ func _on_health_changed(_current: int):
             .as_array()
             .unwrap()
             .len(),
-        2
+        1
     );
     let player_entity = metrics["entities"]
         .as_array()
@@ -587,7 +590,7 @@ func _on_health_changed(_current: int):
         .iter()
         .find(|entity| entity["file"] == "player.gd")
         .unwrap();
-    assert_eq!(player_entity["signal_emit_count"].as_u64(), Some(2));
+    assert_eq!(player_entity["signal_emit_count"].as_u64(), Some(3));
 
     let graph = run_and_read(
         &fixture_root,
@@ -614,7 +617,7 @@ func _on_health_changed(_current: int):
         health["summary"]["signal_declaration_count"].as_u64(),
         Some(1)
     );
-    assert_eq!(health["summary"]["signal_emit_count"].as_u64(), Some(2));
+    assert_eq!(health["summary"]["signal_emit_count"].as_u64(), Some(3));
     assert!(
         fs::read_to_string(fixture_root.join("reports/code-health/summary.txt"))
             .unwrap()
