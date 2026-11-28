@@ -29,13 +29,22 @@ pub struct ProjectFile {
     pub line_count: usize,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum DependencyKind {
     Extends,
     Preload,
     Load,
     ConstPreload,
+    /// A path named in a string, used no way the source tells.
     UnknownScriptReference,
+    /// Another script's `class_name`, used by name.
+    ClassName,
+    /// An autoload used by name.
+    Autoload,
+    /// A script of a scene or resource the script uses.
+    Scene,
+    /// A script of a folder the script loads from.
+    Folder,
 }
 
 #[derive(Debug, Clone, Serialize)]

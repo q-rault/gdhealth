@@ -69,11 +69,7 @@ pub fn collect_findings(
         &config.thresholds,
         &metrics.functions,
     ));
-    findings.extend(evaluate_cycles(
-        &config.policy.allow_cycles,
-        &group_by_file,
-        graph,
-    )?);
+    findings.extend(evaluate_cycles(&config.policy.allow_cycles, graph)?);
 
     findings.sort_by(|left, right| {
         severity_rank(&right.severity)
@@ -272,7 +268,6 @@ fn evaluate_function_thresholds(
 
 fn evaluate_cycles(
     allow_cycles: &[String],
-    group_by_file: &BTreeMap<String, Option<String>>,
     graph: &GraphReport,
 ) -> Result<Vec<PolicyFinding>> {
     let allowlist = compile_allowlist(allow_cycles)?;
@@ -283,12 +278,10 @@ fn evaluate_cycles(
             continue;
         }
 
-        let severity = if cycle.iter().any(|file| {
-            matches!(
-                group_by_file.get(file).and_then(|group| group.as_deref()),
-                Some("net") | Some("server") | Some("ai")
-            )
-        }) {
+        // A loop through `extends` and `preload` can stop a script from
+        // loading. One that needs a type or a call to close costs nothing
+        // when the scripts load, in Godot 4.
+        let severity = if loops_when_loading(cycle, graph) {
             Severity::Warning
         } else {
             Severity::Info
@@ -297,7 +290,15 @@ fn evaluate_cycles(
         findings.push(PolicyFinding {
             rule_id: "cycle_detected".to_string(),
             severity: severity.to_string(),
-            message: format!("dependency cycle detected: {}", cycle.join(" -> ")),
+            message: format!(
+                "dependency cycle: {} use each other{}",
+                cycle.join(", "),
+                if severity == Severity::Info {
+                    ", by type or call only"
+                } else {
+                    ", through extends or preload"
+                }
+            ),
             file: cycle.first().cloned(),
             line: None,
             related_files: cycle.clone(),
@@ -307,6 +308,29 @@ fn evaluate_cycles(
     }
 
     Ok(findings)
+}
+
+/// Whether the scripts of `cycle` still loop through the uses that load a
+/// script with its user alone.
+fn loops_when_loading(cycle: &[String], graph: &GraphReport) -> bool {
+    let members: std::collections::BTreeSet<&str> = cycle.iter().map(String::as_str).collect();
+    let files: Vec<_> = graph
+        .files
+        .iter()
+        .filter(|file| members.contains(file.path.as_str()))
+        .cloned()
+        .collect();
+    let edges: Vec<_> = graph
+        .edges
+        .iter()
+        .filter(|edge| {
+            crate::graph::loads_with_script(&edge.kind)
+                && members.contains(edge.from.as_str())
+                && members.contains(edge.to.as_str())
+        })
+        .cloned()
+        .collect();
+    !crate::graph::find_cycles(&files, &edges).is_empty()
 }
 
 fn compile_allowlist(patterns: &[String]) -> Result<Option<GlobSet>> {

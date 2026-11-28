@@ -52,7 +52,7 @@ Produced by `gdhealth graph --format json` and `gdhealth health` (bundle).
 |---|---|---|
 | `from` | string | Source file path |
 | `to` | string | Target file path |
-| `kind` | string | `Extends`, `Preload`, `Load`, `ConstPreload`, `UnknownScriptReference` |
+| `kind` | string | `Extends`, `ConstPreload`, `Preload`, `Load`; `ClassName` (another script's `class_name`, as a type or a call), `Autoload` (an autoload by name), `Scene` (a script of a scene or resource the script uses), `Folder` (a script of a folder it loads from), `UnknownScriptReference` (a path named in a string). A script that uses itself has no edge |
 | `line` | number | Line number in source file |
 
 ---

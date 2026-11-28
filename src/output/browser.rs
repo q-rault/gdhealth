@@ -914,6 +914,10 @@ fn dependency_kind_label(kind: &DependencyKind) -> &'static str {
         DependencyKind::Load => "load",
         DependencyKind::ConstPreload => "const_preload",
         DependencyKind::UnknownScriptReference => "unknown_script_reference",
+        DependencyKind::ClassName => "class_name",
+        DependencyKind::Autoload => "autoload",
+        DependencyKind::Scene => "scene_node",
+        DependencyKind::Folder => "folder",
     }
 }
 
@@ -948,11 +952,25 @@ fn relation_legend() -> Vec<RelationLegendEntry> {
             "A script calls load with a statically resolved target.",
         ),
         (
-            "unknown_script_reference",
-            "Named class reference",
+            "class_name",
+            "Class used by name",
             "blue",
             "1 4",
-            "A named class reference was statically resolved.",
+            "A script uses another's class_name: as a type, or to call it.",
+        ),
+        (
+            "folder",
+            "Loaded from a folder",
+            "amber",
+            "2 3",
+            "A script loads computed paths from the referenced script's folder.",
+        ),
+        (
+            "unknown_script_reference",
+            "Path named",
+            "blue",
+            "1 6",
+            "A script names the referenced script's path in a string.",
         ),
         (
             "signal_connection",

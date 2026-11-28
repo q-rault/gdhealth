@@ -23,7 +23,7 @@ fn is_read(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     name == ".gdignore"
         || name == "project.godot"
-        || [".gd", ".tscn", ".tres"]
+        || [".gd", ".tscn", ".tres", ".uid"]
             .iter()
             .any(|extension| name.ends_with(extension))
 }

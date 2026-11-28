@@ -73,13 +73,18 @@ Term frequency–inverse document frequency, computed over function names across
 
 ## Cycles
 
-A cycle is a set of files that mutually depend on each other in a loop. Cycles make it impossible to load one file independently of the others, which complicates testing and extraction.
+A cycle is a set of scripts that use each other in a loop, so that none can be tested or moved out without the others. A script uses another when it extends or preloads it, loads it, uses its `class_name` as a type or calls it, uses it as an autoload, or uses a scene or resource that holds it.
 
-In summary.txt, cycles list the files involved:
+- **warning**: the scripts still loop through `extends` and `preload` alone. Such a loop can stop a script from loading.
+- **info**: the loop needs a type, a call or a runtime `load` to close. It costs nothing when the scripts load, in Godot 4, but still ties them together.
+
+A script that uses itself is not a cycle.
+
+In summary.txt, cycles list the scripts involved:
 
 ```text
 cycles:
-- net/network_replay_artifact.gd
+- gameplay/core/game_clock.gd, gameplay/replay/replay_player.gd, gameplay/replay/replay_recorder.gd
 ```
 
 In `health.json`, cycles are arrays of file paths:
@@ -128,7 +133,7 @@ Each finding has a `rule_id`, `severity`, `message`, `file`, and optionally `lin
 
 **Act immediately:**
 - `forbidden_dependency` at `critical` — this is an architecture rule your team explicitly encoded
-- `cycle_detected` at `warning` — cycles in net/server/ai layers indicate cross-layer coupling
+- `cycle_detected` at `warning` — scripts that extend or preload each other in a loop
 
 **Schedule work:**
 - `function_lines_threshold` or `cyclomatic_threshold` at `critical` — these functions are refactor candidates for the next sprint

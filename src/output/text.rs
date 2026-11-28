@@ -142,7 +142,7 @@ pub fn render_policy(report: &PolicyReport) -> String {
         format!("findings: {}", report.findings.len()),
     ];
 
-    lines.extend(report.findings.iter().map(|finding| finding_line(finding)));
+    lines.extend(report.findings.iter().map(finding_line));
 
     lines.join("\n")
 }
@@ -498,7 +498,7 @@ fn extend_policy_findings(lines: &mut Vec<String>, findings: &[PolicyFinding]) {
         findings
             .iter()
             .take(20)
-            .map(|finding| finding_line(finding)),
+            .map(finding_line),
     );
 }
 

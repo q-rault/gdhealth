@@ -261,15 +261,27 @@ fn cycle_allowlist_suppresses_only_intended_findings() {
         &[
             (
                 "net/allowed_cycle.gd",
-                r#"extends RefCounted
-const SELF = preload("res://net/allowed_cycle.gd")
-"#,
+                "extends RefCounted
+const OTHER = preload(\"res://net/allowed_peer.gd\")
+",
+            ),
+            (
+                "net/allowed_peer.gd",
+                "extends RefCounted
+const OTHER = preload(\"res://net/allowed_cycle.gd\")
+",
             ),
             (
                 "server/disallowed_cycle.gd",
-                r#"extends RefCounted
-const SELF = preload("res://server/disallowed_cycle.gd")
-"#,
+                "extends RefCounted
+const OTHER = preload(\"res://server/disallowed_peer.gd\")
+",
+            ),
+            (
+                "server/disallowed_peer.gd",
+                "extends RefCounted
+const OTHER = preload(\"res://server/disallowed_cycle.gd\")
+",
             ),
         ],
     );
