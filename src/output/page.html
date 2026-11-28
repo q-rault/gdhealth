@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITLE*/ · code health</title>
+<style>
+:root {
+  --bg: #f7f7f8; --panel: #ffffff; --panel-2: #f0f0f3; --border: #e2e2e8;
+  --text: #1c1c22; --text-2: #5c5c6b; --text-3: #8d8d9c;
+  --accent: #4b57c8; --accent-bg: #eceefb;
+  --critical: #c93a3a; --critical-bg: #fbeaea;
+  --warning: #b36414; --warning-bg: #fbf0e3;
+  --info: #3b6fb6; --info-bg: #e8f0fa;
+  --new: #7a3fc2; --new-bg: #f2eafb;
+  --good: #2b8a57;
+  --edge: rgba(40,40,60,0.18); --edge-hot: rgba(201,58,58,0.75);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111114; --panel: #18181c; --panel-2: #212127; --border: #2c2c34;
+    --text: #ececf0; --text-2: #a2a2b0; --text-3: #6c6c7a;
+    --accent: #8790ee; --accent-bg: #23264a;
+    --critical: #f07070; --critical-bg: #3a1c1e;
+    --warning: #e9a050; --warning-bg: #3a2a18;
+    --info: #79a6e6; --info-bg: #1b2a40;
+    --new: #b488ef; --new-bg: #2e2142;
+    --good: #5cc68c;
+    --edge: rgba(230,230,255,0.16); --edge-hot: rgba(240,112,112,0.8);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111114; --panel: #18181c; --panel-2: #212127; --border: #2c2c34;
+  --text: #ececf0; --text-2: #a2a2b0; --text-3: #6c6c7a;
+  --accent: #8790ee; --accent-bg: #23264a;
+  --critical: #f07070; --critical-bg: #3a1c1e;
+  --warning: #e9a050; --warning-bg: #3a2a18;
+  --info: #79a6e6; --info-bg: #1b2a40;
+  --new: #b488ef; --new-bg: #2e2142;
+  --good: #5cc68c;
+  --edge: rgba(230,230,255,0.16); --edge-hot: rgba(240,112,112,0.8);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+}
+code, .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+header { padding: 20px 24px 0; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 2px; font-weight: 650; }
+.sub { color: var(--text-2); font-size: 13px; }
+.tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--border); }
+.tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-2);
+  padding: 8px 12px; font: inherit; font-weight: 550; cursor: pointer; margin-bottom: -1px;
+}
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+main { max-width: 1180px; margin: 0 auto; padding: 16px 24px 48px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.card .n { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.card .l { font-size: 12.5px; color: var(--text-2); }
+.card.critical .n { color: var(--critical); }
+.card.warning .n { color: var(--warning); }
+.card.new .n { color: var(--new); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
+.filters input[type=search], .filters select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; font: inherit;
+}
+.filters input[type=search] { min-width: 220px; flex: 1 1 220px; max-width: 360px; }
+.filters label { color: var(--text-2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.filters label.off { opacity: .5; cursor: default; }
+.count { color: var(--text-3); font-size: 12.5px; margin-left: auto; }
+.list { display: flex; flex-direction: column; gap: 6px; }
+details.script { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+details.script > summary {
+  list-style: none; cursor: pointer; padding: 9px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+details.script > summary::-webkit-details-marker { display: none; }
+details.script[open] > summary { border-bottom: 1px solid var(--border); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot.critical { background: var(--critical); } .dot.warning { background: var(--warning); } .dot.info { background: var(--info); }
+.path { min-width: 0; overflow-wrap: anywhere; }
+.path .dir { color: var(--text-3); }
+.path .name { font-weight: 600; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.badge { font-size: 12px; border-radius: 10px; padding: 1px 8px; background: var(--panel-2); color: var(--text-2); white-space: nowrap; }
+.badge.critical { background: var(--critical-bg); color: var(--critical); }
+.badge.warning { background: var(--warning-bg); color: var(--warning); }
+.badge.info { background: var(--info-bg); color: var(--info); }
+.badge.new, .badge.worse { background: var(--new-bg); color: var(--new); }
+.badge.hot { background: var(--critical-bg); color: var(--critical); }
+.body { padding: 10px 12px 12px; display: grid; gap: 14px; }
+.body h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin: 0 0 6px; font-weight: 600; }
+.finding { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 6px 0; border-top: 1px solid var(--border); }
+.finding:first-of-type { border-top: 0; }
+.finding .what { font-weight: 600; }
+.finding .msg { color: var(--text-2); grid-column: 2; }
+.finding .fix { grid-column: 2; font-size: 13px; color: var(--text-2); background: var(--panel-2); border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; }
+.where { color: var(--text-3); font-size: 12.5px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 550; color: var(--text-2); font-size: 12.5px; }
+td.over { color: var(--warning); font-weight: 600; }
+td.way-over { color: var(--critical); font-weight: 600; }
+.muted { color: var(--text-3); }
+.empty { padding: 32px; text-align: center; color: var(--text-2); background: var(--panel); border: 1px dashed var(--border); border-radius: 8px; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+ul.plain { list-style: none; margin: 0; padding: 0; }
+ul.plain li { padding: 2px 0; overflow-wrap: anywhere; }
+.how { font-size: 11.5px; color: var(--text-3); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+a.jump { color: var(--accent); cursor: pointer; text-decoration: none; }
+a.jump:hover { text-decoration: underline; }
+/* Structure */
+.structure { display: grid; grid-template-columns: 1fr 320px; gap: 12px; }
+.canvas { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; position: relative; min-height: 560px; overflow: hidden; }
+.canvas svg { width: 100%; height: 100%; position: absolute; inset: 0; touch-action: none; }
+.side { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; max-height: 560px; overflow: auto; }
+.side h2 { font-size: 15px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0 0; font-size: 12.5px; color: var(--text-2); }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 5px; vertical-align: -1px; }
+.node { cursor: pointer; stroke: var(--panel); stroke-width: 1.5; }
+.node.cycle { stroke: var(--critical); stroke-width: 2.5; }
+.node.dim, .edge.dim { opacity: .12; }
+.edge { stroke: var(--edge); fill: none; color: var(--edge); }
+.edge.cycle { stroke: var(--edge-hot); color: var(--edge-hot); stroke-width: 1.6; }
+.label { font-size: 11px; fill: var(--text-2); pointer-events: none; }
+.cycles { margin-top: 12px; }
+.cycle { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-top: 6px; }
+@media (max-width: 820px) {
+  header, main { padding-left: 16px; padding-right: 16px; }
+  .structure { grid-template-columns: 1fr; }
+  .canvas { min-height: 420px; }
+  .side { max-height: none; }
+  .badges { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="sub" id="subtitle"></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-priorities" aria-selected="true">Priorities</button>
+    <button class="tab" role="tab" id="tab-structure" aria-selected="false">Structure</button>
+  </div>
+</header>
+<main>
+  <section id="priorities">
+    <div class="cards" id="cards"></div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Filter scripts, functions, rules" aria-label="Filter">
+      <select id="sev" aria-label="Severity">
+        <option value="info">Every finding</option>
+        <option value="warning" selected>Warnings and critical</option>
+        <option value="critical">Critical only</option>
+      </select>
+      <label id="new-label"><input type="checkbox" id="only-new"> New and worse only</label>
+      <label id="cold-label"><input type="checkbox" id="hide-cold"> Hide scripts unchanged for 90 days</label>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+  <section id="structure" hidden>
+    <div class="filters">
+      <input type="search" id="gq" placeholder="Find a script" aria-label="Find a script">
+      <label><input type="checkbox" id="show-alone"> Show scripts with no links</label>
+      <span class="count" id="gcount"></span>
+    </div>
+    <div class="structure">
+      <div class="canvas" id="canvas"><svg id="svg" role="img" aria-label="Which script uses which"></svg></div>
+      <aside class="side" id="side"></aside>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="cycles" id="cycles"></div>
+  </section>
+</main>
+<script id="data" type="application/json">/*DATA*/null</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const RANK = { critical: 3, warning: 2, info: 1 };
+const RULES = {
+  function_lines_threshold: "Long function",
+  cyclomatic_threshold: "Complex function",
+  nesting_threshold: "Deep nesting",
+  parameters_threshold: "Many parameters",
+  file_lines_threshold: "Long script",
+  cycle_detected: "Dependency cycle",
+  forbidden_dependency: "Forbidden dependency",
+  "split-file-candidate": "Could be split",
+};
+const HOW = {
+  extends: "extends it", preload: "preloads it", load: "loads it", class: "uses its class",
+  autoload: "uses the autoload", scene: "through a scene", folder: "loads its folder", path: "names its path",
+};
+const scripts = new Map(D.scripts.map((s) => [s.path, s]));
+const ruleName = (r) => RULES[r] || r.replace(/[_-]/g, " ");
+const pathHtml = (p) => {
+  const i = p.lastIndexOf("/");
+  return `<span class="path"><span class="dir">${esc(i < 0 ? "" : p.slice(0, i + 1))}</span><span class="name">${esc(p.slice(i + 1))}</span></span>`;
+};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+
+// Header
+$("title").textContent = D.project;
+const sub = [plural(D.summary.scripts, "script"), plural(D.summary.links, "link") + " between them"];
+if (D.compared_with) sub.push(`compared with ${D.compared_with.slice(0, 10)}`);
+if (!D.git.available) sub.push("no git history" + (D.git.reason ? ` (${D.git.reason})` : ""));
+$("subtitle").textContent = sub.join(" · ");
+
+// Tabs
+function show(tab) {
+  for (const t of ["priorities", "structure"]) {
+    $("tab-" + t).setAttribute("aria-selected", String(t === tab));
+    $(t).hidden = t !== tab;
+  }
+  if (tab === "structure") graph.start();
+  try { localStorage.setItem("gdhealth-tab", tab); } catch (e) {}
+}
+$("tab-priorities").onclick = () => show("priorities");
+$("tab-structure").onclick = () => show("structure");
+
+// Cards
+const S = D.summary;
+const cards = [
+  ["critical", S.critical, "critical", "past a critical limit"],
+  ["warning", S.warning, "warnings", "past a warning limit"],
+];
+if (D.compared_with) cards.push(["new", S.new + S.worse, "new or worse", `since ${D.compared_with.slice(0, 10)}`]);
+cards.push(["", S.cycles, S.cycles === 1 ? "cycle" : "cycles", "scripts using each other in a loop"]);
+cards.push(["", S.duplicate_lines, "duplicated lines", "in copies of 2 or more blocks"]);
+$("cards").innerHTML = cards.map(([c, n, label, hint]) =>
+  `<div class="card ${c}"><div class="n">${n}</div><div class="l"><b>${esc(label)}</b> ${esc(hint)}</div></div>`).join("");
+
+// Priorities
+if (!D.compared_with) {
+  $("only-new").disabled = true;
+  $("new-label").classList.add("off");
+  $("new-label").title = "Make the report with --compare to see what is new.";
+}
+if (!D.git.available) {
+  $("hide-cold").disabled = true;
+  $("cold-label").classList.add("off");
+  $("cold-label").title = "Needs git history.";
+}
+const groups = [];
+{
+  const byFile = new Map();
+  for (const f of D.findings) {
+    const key = f.file || "";
+    if (!byFile.has(key)) { byFile.set(key, { file: key, findings: [] }); groups.push(byFile.get(key)); }
+    byFile.get(key).findings.push(f);
+  }
+  const dupes = new Map();
+  for (const d of D.duplicates) {
+    for (const [mine, lines, other, otherLines] of [[d.a, d.a_lines, d.b, d.b_lines], [d.b, d.b_lines, d.a, d.a_lines]]) {
+      if (!dupes.has(mine)) dupes.set(mine, []);
+      dupes.get(mine).push({ lines, other, otherLines, tokens: d.tokens });
+      if (mine === other) break;
+    }
+  }
+  for (const [file, list] of dupes) {
+    if (!byFile.has(file)) { byFile.set(file, { file, findings: [] }); groups.push(byFile.get(file)); }
+    byFile.get(file).dupes = list;
+  }
+}
+// What a function measures, against what the findings say its limits are.
+function limits(findings) {
+  const out = {};
+  for (const f of findings) {
+    const m = /warn above (\d+)(?:, critical above (\d+))?/.exec(f.message);
+    if (m) out[f.rule] = [Number(m[1]), m[2] ? Number(m[2]) : Infinity];
+  }
+  return out;
+}
+function cell(value, limit) {
+  if (!limit) return `<td>${value}</td>`;
+  const c = value > limit[1] ? "way-over" : value > limit[0] ? "over" : "";
+  return `<td class="${c}">${value}</td>`;
+}
+function renderGroup(g, visible) {
+  const s = scripts.get(g.file);
+  const worst = visible.reduce((a, f) => Math.max(a, RANK[f.severity] || 0), 0);
+  const sev = ["", "info", "warning", "critical"][worst];
+  const counts = {};
+  for (const f of visible) counts[f.severity] = (counts[f.severity] || 0) + 1;
+  const fresh = visible.filter((f) => f.change === "new" || f.change === "worse").length;
+  const badges = [];
+  for (const k of ["critical", "warning", "info"]) if (counts[k]) badges.push(`<span class="badge ${k}">${counts[k]} ${k}</span>`);
+  if (fresh) badges.push(`<span class="badge new">${fresh} new or worse</span>`);
+  if (g.dupes) badges.push(`<span class="badge">${plural(g.dupes.length, "copy", "copies")}</span>`);
+  if (s && s.commits_90d != null) {
+    badges.push(s.hotspot ? `<span class="badge hot" title="Among the most changed scripts">${plural(s.commits_90d, "change")} in 90 days</span>`
+      : s.commits_90d === 0 ? `<span class="badge" title="No commit in the last 90 days">unchanged for 90 days</span>`
+      : `<span class="badge">${plural(s.commits_90d, "change")} in 90 days</span>`);
+  }
+  const head = g.file ? pathHtml(g.file) : `<span class="path"><span class="name">Whole project</span></span>`;
+  const lines = s ? ` <span class="where">${plural(s.lines, "line")}</span>` : "";
+  return `<details class="script" data-file="${esc(g.file)}"><summary><span class="dot ${sev}"></span>${head}${lines}<span class="badges">${badges.join("")}</span></summary><div class="body"></div></details>`;
+}
+function renderBody(g, visible) {
+  const s = scripts.get(g.file);
+  const parts = [];
+  if (visible.length) {
+    parts.push(`<div><h3>Findings</h3>${items(visible).map((it) => {
+      const where = it.line ? `line ${it.line}` : "";
+      const change = it.change ? ` <span class="badge ${it.change}">${it.change}</span>` : "";
+      const fix = it.suggestions.map((x) => `<div class="fix">${esc(x)}</div>`).join("");
+      return `<div class="finding"><span class="dot ${it.severity}" style="margin-top:6px"></span><div><span class="what">${esc(it.title)}</span>${change} <span class="where">${where}</span></div><div class="msg">${it.lines.map(esc).join("<br>")}</div>${fix}</div>`;
+    }).join("")}</div>`);
+  }
+  if (s && s.functions.length) {
+    const lim = limits(g.findings);
+    const flagged = new Set(g.findings.map((f) => f.function).filter(Boolean));
+    const fns = [...s.functions].sort((a, b) => (flagged.has(b.name) - flagged.has(a.name)) || (b.complexity - a.complexity) || (b.lines - a.lines));
+    const shown = fns.slice(0, Math.max(flagged.size, 6));
+    parts.push(`<div><h3>Functions, most complex first</h3><div class="scroll"><table><thead><tr><th>Function</th><th title="Lines of code in its body">Lines</th><th title="1 + each if, elif, loop, match branch, and, or">Complexity</th><th title="Deepest block inside another">Nesting</th><th>Parameters</th></tr></thead><tbody>${shown.map((f) =>
+      `<tr><td><code>${esc(f.name)}</code> <span class="where">line ${f.line}</span></td>${cell(f.lines, lim.function_lines_threshold)}${cell(f.complexity, lim.cyclomatic_threshold)}${cell(f.nesting, lim.nesting_threshold)}${cell(f.parameters, lim.parameters_threshold)}</tr>`).join("")}</tbody></table></div>${fns.length > shown.length ? `<div class="where">and ${plural(fns.length - shown.length, "simpler function")}</div>` : ""}</div>`);
+  }
+  if (g.dupes) {
+    parts.push(`<div><h3>Copied code</h3><ul class="plain">${g.dupes.map((d) =>
+      `<li>Lines ${d.lines[0]}–${d.lines[1]} are also in <a class="jump" data-go="${esc(d.other)}">${esc(d.other)}</a>, lines ${d.otherLines[0]}–${d.otherLines[1]} <span class="where">(${d.tokens} tokens)</span></li>`).join("")}</ul></div>`);
+  }
+  if (s) {
+    const list = (items, verb) => items.length ? `<ul class="plain">${items.slice(0, 12).map((u) =>
+      `<li><a class="jump" data-go="${esc(u.script)}">${esc(u.script)}</a><span class="how">${esc(u.how)}</span></li>`).join("")}${items.length > 12 ? `<li class="muted">and ${items.length - 12} more</li>` : ""}</ul>` : `<div class="muted">${verb}</div>`;
+    parts.push(`<div class="links"><div><h3>Uses ${uniq(s.uses).length}</h3>${list(uniqUses(s.uses), "No other script")}</div><div><h3>Used by ${uniq(s.used_by).length}</h3>${list(uniqUses(s.used_by), "No other script")}</div></div>`);
+  }
+  return parts.join("");
+}
+// One item per function, whatever limits it is past; one per other finding.
+const MEASURE = {
+  function_lines_threshold: "lines of code", cyclomatic_threshold: "complexity",
+  nesting_threshold: "nesting depth", parameters_threshold: "parameters", file_lines_threshold: "lines",
+};
+function measured(f) {
+  const m = /\((warn above [^)]*)\)/.exec(f.message);
+  if (f.value == null || !MEASURE[f.rule]) return f.message;
+  return `${MEASURE[f.rule][0].toUpperCase()}${MEASURE[f.rule].slice(1)} ${f.value}${m ? ` (${m[1]})` : ""}`;
+}
+function items(findings) {
+  const out = [], byFn = new Map();
+  for (const f of findings) {
+    const key = f.function ? f.function + "@" + f.line : null;
+    let it = key && byFn.get(key);
+    if (!it) {
+      it = { title: f.function ? `${f.function}()` : ruleName(f.rule), line: f.line, severity: f.severity, change: null, lines: [], suggestions: [] };
+      if (key) byFn.set(key, it);
+      out.push(it);
+    }
+    if (RANK[f.severity] > RANK[it.severity]) it.severity = f.severity;
+    if (f.change === "new" || (f.change === "worse" && !it.change)) it.change = f.change;
+    it.lines.push(measured(f));
+    if (f.suggestion) it.suggestions.push(f.suggestion);
+  }
+  return out;
+}
+const uniq = (uses) => [...new Set(uses.map((u) => u.script))];
+function uniqUses(uses) {
+  const seen = new Map();
+  for (const u of uses) if (!seen.has(u.script)) seen.set(u.script, u);
+  return [...seen.values()];
+}
+function renderList() {
+  const q = $("q").value.trim().toLowerCase();
+  const min = RANK[$("sev").value];
+  const onlyNew = $("only-new").checked;
+  const hideCold = $("hide-cold").checked;
+  const out = [];
+  let findings = 0;
+  for (const g of groups) {
+    const s = scripts.get(g.file);
+    if (hideCold && s && s.commits_90d === 0) continue;
+    const visible = g.findings.filter((f) => RANK[f.severity] >= min && (!onlyNew || f.change === "new" || f.change === "worse"));
+    const showDupes = g.dupes && !onlyNew && min <= RANK.warning;
+    if (!visible.length && !showDupes) continue;
+    if (q && !(g.file.toLowerCase().includes(q) || visible.some((f) => (f.function || "").toLowerCase().includes(q) || ruleName(f.rule).toLowerCase().includes(q)))) continue;
+    findings += visible.length;
+    out.push([g, visible]);
+  }
+  $("count").textContent = `${plural(findings, "finding")} in ${plural(out.length, "script")}`;
+  if (!out.length) {
+    $("list").innerHTML = `<div class="empty">${D.findings.length ? "Nothing matches these filters." : "No findings: every script is within its limits."}</div>`;
+    return;
+  }
+  $("list").innerHTML = out.map(([g, v]) => renderGroup(g, v)).join("");
+  const byFile = new Map(out.map(([g, v]) => [g.file, [g, v]]));
+  for (const el of $("list").querySelectorAll("details.script")) {
+    el.addEventListener("toggle", () => {
+      const body = el.querySelector(".body");
+      if (el.open && !body.innerHTML) body.innerHTML = renderBody(...byFile.get(el.dataset.file));
+    });
+  }
+  const first = $("list").querySelector("details.script");
+  if (first && out.length <= 3) first.open = true;
+}
+for (const id of ["q", "sev", "only-new", "hide-cold"]) $(id).addEventListener("input", renderList);
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a.jump");
+  if (!a) return;
+  e.preventDefault();
+  show("structure");
+  graph.select(a.dataset.go);
+});
+renderList();
+
+// Structure
+const graph = (() => {
+  let started = false, nodes = [], edges = [], byId = new Map(), selected = null;
+  const svg = $("svg");
+  const NS = "http://www.w3.org/2000/svg";
+  const PALETTE = ["#4b57c8", "#2b8a57", "#b36414", "#7a3fc2", "#2a8a9a", "#b8436e", "#6b7a1f", "#8a5a2b", "#3b6fb6", "#6c6c7a"];
+  const top = (p) => p.includes("/") ? p.split("/")[0] : "(root)";
+  const folders = [...new Set(D.scripts.map((s) => top(s.path)))].sort();
+  const color = (p) => PALETTE[folders.indexOf(top(p)) % PALETTE.length];
+  const cyclePairs = new Set();
+  const cycleOf = new Map();
+  for (const c of D.cycles) for (const s of c.scripts) cycleOf.set(s, c);
+  function build() {
+    const alone = $("show-alone").checked;
+    const linked = new Set();
+    for (const s of D.scripts) for (const u of s.uses) if (scripts.has(u.script)) { linked.add(s.path); linked.add(u.script); }
+    const keep = D.scripts.filter((s) => alone || linked.has(s.path));
+    const old = new Map(nodes.map((n) => [n.id, n]));
+    nodes = keep.map((s, i) => {
+      const o = old.get(s.path);
+      const a = (i / keep.length) * Math.PI * 2;
+      return { id: s.path, s, r: 4 + Math.min(10, Math.sqrt(s.lines) / 3), x: o ? o.x : Math.cos(a) * 300 + (i % 7), y: o ? o.y : Math.sin(a) * 300 + (i % 5), vx: 0, vy: 0 };
+    });
+    byId = new Map(nodes.map((n) => [n.id, n]));
+    const seen = new Set();
+    edges = [];
+    for (const s of keep) for (const u of s.uses) {
+      const key = s.path + "\u0000" + u.script;
+      if (seen.has(key) || !byId.has(u.script)) continue;
+      seen.add(key);
+      const c = cycleOf.get(s.path);
+      edges.push({ a: byId.get(s.path), b: byId.get(u.script), cycle: !!c && c === cycleOf.get(u.script) });
+    }
+    $("gcount").textContent = `${plural(nodes.length, "script")}, ${plural(edges.length, "link")}`;
+    draw();
+    tick();
+  }
+  let edgeEls = [], nodeEls = [], labelEls = [];
+  function draw() {
+    svg.innerHTML = "";
+    const defs = document.createElementNS(NS, "defs");
+    defs.innerHTML = `<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8888a0" fill-opacity="0.7"/></marker>`;
+    svg.appendChild(defs);
+    const gE = document.createElementNS(NS, "g"), gN = document.createElementNS(NS, "g"), gL = document.createElementNS(NS, "g");
+    svg.append(gE, gN, gL);
+    edgeEls = edges.map((e) => {
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("class", "edge" + (e.cycle ? " cycle" : ""));
+      l.setAttribute("marker-end", "url(#arrow)");
+      gE.appendChild(l);
+      return l;
+    });
+    nodeEls = nodes.map((n) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("r", n.r);
+      c.setAttribute("fill", color(n.id));
+      c.setAttribute("class", "node" + (cycleOf.has(n.id) ? " cycle" : ""));
+      const t = document.createElementNS(NS, "title");
+      t.textContent = n.id;
+      c.appendChild(t);
+      c.addEventListener("click", () => select(n.id));
+      gN.appendChild(c);
+      return c;
+    });
+    labelEls = nodes.map((n) => {
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("class", "label");
+      t.textContent = n.id.split("/").pop().replace(/\.gd$/, "");
+      gL.appendChild(t);
+      return t;
+    });
+    highlight();
+  }
+  // Lays the scripts out at once: linked scripts pull together, all push
+  // apart, and each is drawn toward the others of its folder. The view
+  // then fits what came out, so that nothing piles up at an edge.
+  function tick() {
+    const groupOf = nodes.map((n) => top(n.id));
+    for (let step = 0; step < 360; step++) {
+      const heat = 1 - step / 360;
+      const centers = new Map();
+      for (let i = 0; i < nodes.length; i++) {
+        const c = centers.get(groupOf[i]) || { x: 0, y: 0, n: 0 };
+        c.x += nodes[i].x; c.y += nodes[i].y; c.n++;
+        centers.set(groupOf[i], c);
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = a.x - b.x, dy = a.y - b.y, d2 = Math.max(dx * dx + dy * dy, 25);
+          const f = 1600 / d2;
+          a.vx += dx * f / Math.sqrt(d2); a.vy += dy * f / Math.sqrt(d2);
+          b.vx -= dx * f / Math.sqrt(d2); b.vy -= dy * f / Math.sqrt(d2);
+        }
+        const c = centers.get(groupOf[i]);
+        a.vx += (c.x / c.n - a.x) * 0.03 - a.x * 0.01;
+        a.vy += (c.y / c.n - a.y) * 0.03 - a.y * 0.01;
+      }
+      for (const e of edges) {
+        const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = (d - 60) * 0.03 / d;
+        e.a.vx += dx * f; e.a.vy += dy * f; e.b.vx -= dx * f; e.b.vy -= dy * f;
+      }
+      for (const n of nodes) {
+        n.x += Math.max(-30, Math.min(30, n.vx)) * heat;
+        n.y += Math.max(-30, Math.min(30, n.vy)) * heat;
+        n.vx *= 0.5; n.vy *= 0.5;
+      }
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const n of nodes) {
+      x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r);
+      x1 = Math.max(x1, n.x + n.r + 60); y1 = Math.max(y1, n.y + n.r);
+    }
+    if (nodes.length) svg.setAttribute("viewBox", `${x0 - 10} ${y0 - 10} ${x1 - x0 + 20} ${y1 - y0 + 20}`);
+    place();
+  }
+  function place() {
+    edges.forEach((e, i) => {
+      const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const l = edgeEls[i];
+      l.setAttribute("x1", e.a.x); l.setAttribute("y1", e.a.y);
+      l.setAttribute("x2", e.b.x - dx / d * (e.b.r + 2)); l.setAttribute("y2", e.b.y - dy / d * (e.b.r + 2));
+    });
+    nodes.forEach((n, i) => {
+      nodeEls[i].setAttribute("cx", n.x); nodeEls[i].setAttribute("cy", n.y);
+      labelEls[i].setAttribute("x", n.x + n.r + 3); labelEls[i].setAttribute("y", n.y + 4);
+    });
+  }
+  function highlight() {
+    const q = $("gq").value.trim().toLowerCase();
+    let near = null;
+    if (selected) {
+      near = new Set([selected]);
+      for (const e of edges) { if (e.a.id === selected) near.add(e.b.id); if (e.b.id === selected) near.add(e.a.id); }
+    }
+    nodes.forEach((n, i) => {
+      const dim = (near && !near.has(n.id)) || (q && !n.id.toLowerCase().includes(q));
+      nodeEls[i].classList.toggle("dim", !!dim);
+      labelEls[i].style.display = (near ? near.has(n.id) : (q ? n.id.toLowerCase().includes(q) : n.r > 9)) ? "" : "none";
+    });
+    edges.forEach((e, i) => edgeEls[i].classList.toggle("dim", !!near && e.a.id !== selected && e.b.id !== selected));
+  }
+  function side() {
+    const s = selected && scripts.get(selected);
+    if (!s) {
+      $("side").innerHTML = `<h2>Which script uses which</h2><p class="muted">An arrow goes from a script to one it uses: by extends, preload or load, by its class name, as an autoload, or through a scene. Circles grow with the script's length; a red ring marks a script in a cycle.</p><p class="muted">Click a script to see its links.</p>`;
+      return;
+    }
+    const f = D.findings.filter((x) => x.file === s.path);
+    const list = (items, none) => items.length ? `<ul class="plain">${items.map((u) =>
+      `<li><a class="jump" data-go="${esc(u.script)}">${esc(u.script)}</a><span class="how" title="${esc(HOW[u.how] || u.how)}">${esc(u.how)}</span> <span class="where">line ${u.line}</span></li>`).join("")}</ul>` : `<div class="muted">${none}</div>`;
+    const c = cycleOf.get(s.path);
+    $("side").innerHTML = `<h2>${pathHtml(s.path)}</h2><div class="where">${plural(s.lines, "line")} · ${plural(s.functions.length, "function")}${s.commits_90d != null ? " · " + plural(s.commits_90d, "change") + " in 90 days" : ""}${f.length ? " · " + plural(f.length, "finding") : ""}</div>
+      ${c ? `<p style="color:var(--critical)">In a ${c.severity === "warning" ? "cycle through extends or preload" : "cycle of types or calls"} with ${c.scripts.length - 1} other ${c.scripts.length === 2 ? "script" : "scripts"}.</p>` : ""}
+      <h3 style="margin-top:12px">Uses</h3>${list(uniqUses(s.uses), "No other script.")}
+      <h3 style="margin-top:12px">Used by</h3>${list(uniqUses(s.used_by), "No other script.")}`;
+  }
+  function select(id) {
+    selected = id && scripts.has(id) ? id : null;
+    if (selected && !byId.has(selected)) { $("show-alone").checked = true; build(); }
+    highlight();
+    side();
+  }
+  $("show-alone").addEventListener("input", build);
+  $("gq").addEventListener("input", highlight);
+  svg.addEventListener("click", (e) => { if (e.target === svg) select(null); });
+  $("legend").innerHTML = folders.map((f) => `<span style="--c:${color(f + "/x")}">${esc(f)}</span>`).join("");
+  $("cycles").innerHTML = D.cycles.length ? `<h3 class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.04em">Cycles</h3>` + D.cycles.map((c) =>
+    `<div class="cycle"><span class="badge ${c.severity}">${c.severity === "warning" ? "through extends or preload" : "types or calls only"}</span> ${c.scripts.map((s) => `<a class="jump" data-go="${esc(s)}">${esc(s)}</a>`).join(", ")}</div>`).join("") : "";
+  return {
+    start() { if (!started) { started = true; build(); side(); } },
+    select(id) { this.start(); select(id); },
+  };
+})();
+
+try { if (localStorage.getItem("gdhealth-tab") === "structure") show("structure"); } catch (e) {}
+</script>
+</body>
+</html>

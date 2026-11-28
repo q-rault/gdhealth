@@ -187,6 +187,7 @@ pub fn emit_report_bundle(bundle_dir: &Path, artifacts: &HealthArtifacts) -> Res
         &artifacts.policy.findings,
         cross_group_dep_count,
         &artifacts.git,
+        artifacts.health.compared_with.as_deref(),
     )?;
 
     Ok(())

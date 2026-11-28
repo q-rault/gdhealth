@@ -91,6 +91,7 @@ where
                     &artifacts.policy.findings,
                     artifacts.health.cross_group_dependencies.len(),
                     &artifacts.git,
+                    artifacts.health.compared_with.as_deref(),
                 )
             }
         },

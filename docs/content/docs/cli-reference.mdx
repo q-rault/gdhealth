@@ -168,7 +168,7 @@ Always exits 0. Diagnostic only — never part of `health` or CI gating.
 | `emerge-json` | ✓ | | | |
 | `emerge-html` | ✓ | | | |
 
-`emerge-html` writes a self-contained browser viewer to `reports/code-health/browser/emerge.html`.
+`emerge-html` writes a self-contained report page to `reports/code-health/browser/emerge.html`: the findings by script in the order to work on them, and which script uses which. `health` writes it into the bundle too. With `--compare REV` it marks what is new or worse.
 
 Using an unsupported format for a command exits 1 with an error message.
 
