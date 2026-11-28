@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITLE*/ · code health</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f8; --panel: #ffffff; --panel-2: #f1f1f5; --panel-3: #e7e7ee; --border: #e1e1e8;
+  --text: #1b1b21; --text-2: #55556a; --text-3: #8a8a9c;
+  --accent: #4652c4; --accent-bg: #ebedfb;
+  --critical: #c23636; --critical-bg: #fbe9e9;
+  --warning: #a95d10; --warning-bg: #fbf0e2;
+  --info: #3466ad; --info-bg: #e7effa;
+  --new: #7439bd; --new-bg: #f1e9fb;
+  --good: #26804f; --good-bg: #e4f4ea;
+  --edge: rgba(40,40,60,0.16); --edge-hot: rgba(194,54,54,0.75);
+  --shadow: 0 1px 2px rgba(20,20,40,.05), 0 4px 16px rgba(20,20,40,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101013; --panel: #18181d; --panel-2: #202027; --panel-3: #2a2a33; --border: #2b2b34;
+    --text: #ececf1; --text-2: #a4a4b3; --text-3: #6d6d7d;
+    --accent: #8f98f0; --accent-bg: #252848;
+    --critical: #f27474; --critical-bg: #3a1c1f;
+    --warning: #eba455; --warning-bg: #392a18;
+    --info: #7eaaea; --info-bg: #1b2a40;
+    --new: #b98df0; --new-bg: #2e2143;
+    --good: #61c991; --good-bg: #183224;
+    --edge: rgba(230,230,255,0.15); --edge-hot: rgba(242,116,116,0.8);
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101013; --panel: #18181d; --panel-2: #202027; --panel-3: #2a2a33; --border: #2b2b34;
+  --text: #ececf1; --text-2: #a4a4b3; --text-3: #6d6d7d;
+  --accent: #8f98f0; --accent-bg: #252848;
+  --critical: #f27474; --critical-bg: #3a1c1f;
+  --warning: #eba455; --warning-bg: #392a18;
+  --info: #7eaaea; --info-bg: #1b2a40;
+  --new: #b98df0; --new-bg: #2e2143;
+  --good: #61c991; --good-bg: #183224;
+  --edge: rgba(230,230,255,0.15); --edge-hot: rgba(242,116,116,0.8);
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+code, .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+button { font: inherit; color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+header { padding-top: 22px; }
+.top { display: flex; gap: 12px; align-items: flex-start; }
+.top .grow { flex: 1; min-width: 0; }
+h1 { font-size: 21px; margin: 0; font-weight: 680; letter-spacing: -0.01em; }
+.sub { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+.icon-btn {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  cursor: pointer; color: var(--text-2); font-size: 13px; white-space: nowrap;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--text-3); }
+.tabs { display: flex; gap: 2px; margin-top: 18px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-2);
+  padding: 9px 14px; font-weight: 560; cursor: pointer; margin-bottom: -1px; white-space: nowrap;
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+main { padding-top: 18px; padding-bottom: 56px; }
+h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); margin: 22px 0 8px; font-weight: 650; }
+h2.section:first-child { margin-top: 0; }
+.muted { color: var(--text-3); }
+.where { color: var(--text-3); font-size: 12.5px; }
+a.jump { color: var(--accent); cursor: pointer; text-decoration: none; }
+a.jump:hover { text-decoration: underline; }
+
+/* Start here */
+.start { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.step {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 14px 12px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; cursor: pointer; text-align: left;
+}
+.step:hover { border-color: var(--text-3); }
+.step .num { font-size: 12px; font-weight: 700; color: var(--accent); }
+.step .act { font-weight: 650; font-size: 15px; overflow-wrap: anywhere; }
+.step .file { font-size: 12.5px; color: var(--text-3); overflow-wrap: anywhere; }
+.step .how { color: var(--text-2); font-size: 13px; }
+.step .why { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+.allclear { background: var(--good-bg); color: var(--good); border-radius: 12px; padding: 14px 16px; font-weight: 560; }
+
+/* Overview */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: left;
+}
+button.card { cursor: pointer; }
+button.card:hover { border-color: var(--text-3); }
+button.card[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.card .n { font-size: 22px; font-weight: 680; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.card .l { font-size: 12.5px; color: var(--text-2); }
+.card.critical .n { color: var(--critical); }
+.card.warning .n { color: var(--warning); }
+.card.new .n { color: var(--new); }
+
+/* Filters */
+.filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 10px; }
+.filters input[type=search], .filters select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 10px; font: inherit;
+}
+.filters input[type=search] { flex: 1 1 220px; max-width: 360px; min-width: 0; }
+.filters label { color: var(--text-2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.filters label.off { opacity: .5; cursor: default; }
+.count { color: var(--text-3); font-size: 12.5px; margin-left: auto; }
+kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--text-3); }
+
+/* Script list */
+.list { display: flex; flex-direction: column; gap: 6px; }
+details.script { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+details.script[open] { box-shadow: var(--shadow); }
+details.script > summary {
+  list-style: none; cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+details.script > summary::-webkit-details-marker { display: none; }
+details.script > summary::before { content: "›"; color: var(--text-3); width: 8px; transition: transform .12s; }
+details.script[open] > summary::before { transform: rotate(90deg); }
+details.script[open] > summary { border-bottom: 1px solid var(--border); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot.critical { background: var(--critical); } .dot.warning { background: var(--warning); } .dot.info { background: var(--info); }
+.path { min-width: 0; overflow-wrap: anywhere; }
+.path .dir { color: var(--text-3); }
+.path .name { font-weight: 620; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.badge { font-size: 12px; border-radius: 999px; padding: 1px 8px; background: var(--panel-2); color: var(--text-2); white-space: nowrap; }
+.badge.critical { background: var(--critical-bg); color: var(--critical); }
+.badge.warning { background: var(--warning-bg); color: var(--warning); }
+.badge.info { background: var(--info-bg); color: var(--info); }
+.badge.new, .badge.worse { background: var(--new-bg); color: var(--new); }
+.badge.hot { background: var(--critical-bg); color: var(--critical); }
+.badge.cold { background: var(--panel-2); color: var(--text-3); }
+.body { padding: 4px 12px 14px; display: grid; gap: 16px; }
+.body h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); margin: 10px 0 4px; font-weight: 650; }
+
+/* A finding */
+.item { border-top: 1px solid var(--border); padding: 12px 0 4px; display: grid; grid-template-columns: 14px 1fr; gap: 4px 10px; }
+.item:first-of-type { border-top: 0; }
+.item > .dot { margin-top: 7px; }
+.item .head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.item .title { font-weight: 640; font-size: 14.5px; }
+.measures { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0 2px; }
+.measure { min-width: 170px; }
+.measure .ml { font-size: 12.5px; color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }
+.measure .ml b { color: var(--text); font-variant-numeric: tabular-nums; }
+.meter { height: 5px; background: var(--panel-3); border-radius: 3px; margin-top: 3px; position: relative; overflow: hidden; }
+.meter > span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.meter > span.critical { background: var(--critical); } .meter > span.warning { background: var(--warning); } .meter > span.ok { background: var(--good); }
+.meter > i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text-3); opacity: .6; }
+.todo { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.todo li { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; background: var(--panel-2); border-radius: 8px; padding: 8px 10px; }
+.todo .ln { font: 12px ui-monospace, monospace; color: var(--accent); background: var(--accent-bg); border-radius: 5px; padding: 1px 6px; white-space: nowrap; cursor: pointer; border: 0; }
+.todo .ln:hover { filter: brightness(1.05); }
+.todo .ln.none { visibility: hidden; }
+details.why { margin-top: 6px; }
+details.why > summary { cursor: pointer; color: var(--text-2); font-size: 13px; list-style: none; }
+details.why > summary::-webkit-details-marker { display: none; }
+details.why > summary::before { content: "＋ "; color: var(--text-3); }
+details.why[open] > summary::before { content: "－ "; }
+details.why .text { color: var(--text-2); font-size: 13px; padding: 6px 0 2px 14px; border-left: 2px solid var(--border); margin: 6px 0 0 4px; }
+details.why .text p { margin: 0 0 6px; }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 560; color: var(--text-2); font-size: 12.5px; }
+th abbr { text-decoration: none; border-bottom: 1px dotted var(--text-3); cursor: help; }
+td.over { color: var(--warning); font-weight: 650; }
+td.way-over { color: var(--critical); font-weight: 650; }
+.empty { padding: 32px; text-align: center; color: var(--text-2); background: var(--panel); border: 1px dashed var(--border); border-radius: 10px; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+ul.plain { list-style: none; margin: 0; padding: 0; }
+ul.plain li { padding: 2px 0; overflow-wrap: anywhere; }
+.kind { white-space: nowrap; font-size: 11.5px; color: var(--text-3); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+  padding: 6px 12px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+.toast.on { opacity: .92; }
+
+/* Structure */
+.structure { display: grid; grid-template-columns: 1fr 330px; gap: 12px; }
+.canvas { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; position: relative; height: 600px; overflow: hidden; }
+.canvas svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.canvas svg.dragging { cursor: grabbing; }
+.zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.zoom button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; color: var(--text-2); }
+.tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 4px 8px; border-radius: 6px; opacity: 0; white-space: nowrap; }
+.side { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; height: 600px; overflow: auto; }
+.side h2 { font-size: 15px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.side h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); margin: 14px 0 4px; font-weight: 650; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.legend button { border: 1px solid var(--border); background: var(--panel); border-radius: 999px; padding: 2px 10px 2px 8px; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+.legend button::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+.legend button[aria-pressed="false"] { opacity: .45; }
+.node { cursor: pointer; stroke: var(--panel); stroke-width: 1.5; }
+.node.cycle { stroke: var(--critical); stroke-width: 2.5; }
+.node.sel { stroke: var(--text); stroke-width: 3; }
+.node.dim, .edge.dim, .label.dim { opacity: .1; }
+.edge { stroke: var(--edge); fill: none; }
+.edge.cycle { stroke: var(--edge-hot); stroke-width: 1.6; }
+.edge.out { stroke: var(--accent); stroke-width: 1.6; }
+.edge.in { stroke: var(--good); stroke-width: 1.6; }
+.label { font-size: calc(11.5px * var(--u, 1)); fill: var(--text-2); pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: calc(3px * var(--u, 1)); }
+.cycle-row { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 6px; }
+
+/* Guide */
+.guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.g { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.g h3 { margin: 0 0 2px; font-size: 15px; }
+.g .short { color: var(--text-2); margin: 0 0 8px; }
+.g h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
+.g ul { margin: 0; padding-left: 18px; color: var(--text-2); }
+.g li { margin: 3px 0; }
+.g p { margin: 0; color: var(--text-2); }
+.intro { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; color: var(--text-2); }
+.intro b { color: var(--text); }
+
+@media (max-width: 860px) {
+  .wrap { padding: 0 16px; }
+  .structure { grid-template-columns: 1fr; }
+  .canvas { height: 440px; }
+  .side { height: auto; }
+  .badges { margin-left: 0; }
+  .count { margin-left: 0; width: 100%; }
+  .measure { min-width: 140px; }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <div class="grow">
+      <h1 id="title"></h1>
+      <div class="sub" id="subtitle"></div>
+    </div>
+    <button class="icon-btn" id="theme" title="Switch between light and dark">◐ Theme</button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-priorities" aria-selected="true">What to fix</button>
+    <button class="tab" role="tab" id="tab-structure" aria-selected="false">How scripts connect</button>
+    <button class="tab" role="tab" id="tab-guide" aria-selected="false">Guide</button>
+  </nav>
+</header>
+<main class="wrap">
+  <section id="priorities">
+    <h2 class="section">Start here</h2>
+    <div id="start"></div>
+    <h2 class="section">Overview</h2>
+    <div class="cards" id="cards"></div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Filter by script, function or problem" aria-label="Filter">
+      <select id="sev" aria-label="Severity">
+        <option value="info">Every finding</option>
+        <option value="warning" selected>Warnings and critical</option>
+        <option value="critical">Critical only</option>
+      </select>
+      <label id="new-label"><input type="checkbox" id="only-new"> New and worse only</label>
+      <label id="cold-label"><input type="checkbox" id="hide-cold"> Hide scripts unchanged for 90 days</label>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+  <section id="structure" hidden>
+    <div class="filters">
+      <input type="search" id="gq" placeholder="Find a script" aria-label="Find a script">
+      <label><input type="checkbox" id="show-alone"> Show scripts with no links</label>
+      <span class="count" id="gcount"></span>
+    </div>
+    <div class="structure">
+      <div class="canvas" id="canvas">
+        <svg id="svg" role="img" aria-label="Which script uses which"></svg>
+        <div class="zoom"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button><button id="zfit" title="Fit">⤢</button></div>
+        <div class="tip" id="tip"></div>
+      </div>
+      <aside class="side" id="side"></aside>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div id="cycles"></div>
+  </section>
+  <section id="guide" hidden></section>
+</main>
+<div class="toast" id="toast"></div>
+<script id="data" type="application/json">/*DATA*/null</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Escaped text, with `code` shown as code.
+const fmt = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+const store = {
+  get(k) { try { return localStorage.getItem("gdhealth-" + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("gdhealth-" + k, v); } catch (e) {} },
+};
+const RANK = { critical: 3, warning: 2, info: 1 };
+
+// What each finding is, in plain words, and what to do about it. The same
+// words as the editor's Problems dock.
+const GUIDE = {
+  cyclomatic_threshold: {
+    name: "Branching", noun: "branching", verb: "Untangle",
+    short: "How many paths run through a function.",
+    what: "It counts 1, plus one for each if, elif, while, for, match branch, and, or, and `x if c else y`. A function at 24 has at least 24 cases to understand and to test. This measure is also called cyclomatic complexity.",
+    why: "Every path is a case to keep in mind while reading, and to test. Past about 10, a change for one case starts to break another nobody thought of.",
+    how: [
+      "Return early: handle the simple and the error cases first, then the main case without an else around it.",
+      "Replace a long if/elif or match that only maps a value to another with a Dictionary lookup.",
+      "When each branch does its own work, give each its own function, and keep the match as a short list of calls.",
+      "Give a long condition a name: `var can_attack := ...` or a function `can_attack()`.",
+    ],
+  },
+  function_lines_threshold: {
+    name: "Length", noun: "length", verb: "Shorten",
+    short: "Lines of code in a function's body, blank and comment lines left out.",
+    what: "A long function usually does several things in a row: set up, check, act, report.",
+    why: "It takes longer to read and to find what to change, and its parts can't be reused or tested on their own.",
+    how: [
+      "Move each step to a function named after what it does: `_spawn_wave()`, `_update_hud()`. The long function then reads like a list of steps.",
+      "A loop body or an if branch of more than a few lines is usually the first piece to move.",
+      "Where a comment explains the next lines, those lines want to be a function named like the comment.",
+    ],
+  },
+  nesting_threshold: {
+    name: "Depth", noun: "depth", verb: "Flatten",
+    short: "How many blocks deep a function goes: an if in a for in an if is 3.",
+    what: "Each if, elif, else, for, while and match block inside another adds a level.",
+    why: "Deep code makes the reader keep every condition above in mind to know when a line runs.",
+    how: [
+      "Turn `if ok: ...everything...` into `if not ok: return` (or continue in a loop), and go on unindented.",
+      "Move the inner loop or match to a function of its own.",
+      "Join conditions that always go together: `if a and b:` instead of an if inside an if.",
+    ],
+  },
+  parameters_threshold: {
+    name: "Parameters", noun: "parameters", verb: "Group the parameters of",
+    short: "How many values a function takes.",
+    what: "Past five or so, callers mix up the order and every call is long.",
+    why: "Values that always travel together are one idea that has no name yet.",
+    how: [
+      "Group them in a class, a Resource or a Dictionary, and pass that.",
+      "Pass the node or object the values come from, and read them there.",
+    ],
+  },
+  file_lines_threshold: {
+    name: "Script length", noun: "length", verb: "Split",
+    short: "Lines in the whole script.",
+    what: "A long script usually holds several jobs: movement, combat, UI, saving.",
+    why: "Everyone working on any of those jobs edits the same file, and its parts can't be reused or tested apart.",
+    how: [
+      "Move a group of functions that work on the same data to a script of its own: a child node, a component, or a Resource.",
+      "If the report suggests a split, its groups are functions that use each other and little else: a good first cut.",
+    ],
+  },
+  "split-file-candidate": {
+    name: "Could be split", noun: "split", verb: "Split",
+    short: "A script whose functions fall into groups that barely use each other.",
+    what: "gdhealth looks at which functions call which and share which variables, and finds groups with few links between them.",
+    why: "Groups that don't need each other are separate jobs in one file.",
+    how: ["Move one group to a script of its own, such as a child node or a component the script holds, and keep the calls between them few."],
+  },
+  cycle_detected: {
+    name: "Dependency cycle", noun: "cycle", verb: "Break the loop between",
+    short: "Scripts that use each other in a loop.",
+    what: "A uses B, B uses C, and C uses A again, through extends, preload, a class name, an autoload or a scene.",
+    why: "None of them can be changed, tested or reused without the others. A loop through extends or preload can also stop a script from loading.",
+    how: [
+      "Let one side emit a signal that the other connects to, instead of calling it.",
+      "Move what both need to a third script that uses neither.",
+      "Use load() where it is needed instead of a preload at the top.",
+    ],
+  },
+  forbidden_dependency: {
+    name: "Forbidden dependency", noun: "dependency", verb: "Remove the dependency of",
+    short: "A script uses one that the project's rules keep apart from it.",
+    what: "The rules are in the health section of the project's configuration: one group of scripts must not use another.",
+    why: "The project chose this boundary, for example so that the server never depends on the UI.",
+    how: ["Move the shared code to a group both may use, or reach the other side through a signal."],
+  },
+  duplicate: {
+    name: "Copied code", noun: "copy", verb: "Share the copied code of",
+    short: "The same lines in two places, maybe with other names.",
+    what: "gdhealth compares the shape of the code, so a copy whose variables were renamed still counts.",
+    why: "A bug fixed in one copy stays in the other.",
+    how: ["Move the lines to one function both places call: in a base script, a static function, an autoload, or a component."],
+  },
+};
+const guide = (rule) => GUIDE[rule] || { name: rule.replace(/[_-]/g, " "), noun: "finding", verb: "Fix", short: "", how: [] };
+const HOW = {
+  extends: "extends it", preload: "preloads it", load: "loads it", class: "uses its class name",
+  autoload: "uses it as an autoload", scene: "uses a scene that holds it", folder: "loads from its folder", path: "names its path in a string",
+};
+const scripts = new Map(D.scripts.map((s) => [s.path, s]));
+const fileName = (p) => p.slice(p.lastIndexOf("/") + 1);
+const pathHtml = (p) => {
+  const i = p.lastIndexOf("/");
+  return `<span class="path"><span class="dir">${esc(i < 0 ? "" : p.slice(0, i + 1))}</span><span class="name">${esc(p.slice(i + 1))}</span></span>`;
+};
+const toast = (text) => {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("on");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("on"), 1400);
+};
+function copy(text) {
+  const done = () => toast(`Copied ${text}`);
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => toast(text));
+  else toast(text);
+}
+
+// Theme
+function applyTheme(t) {
+  if (t) document.documentElement.setAttribute("data-theme", t);
+  else document.documentElement.removeAttribute("data-theme");
+}
+applyTheme(store.get("theme"));
+$("theme").onclick = () => {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark"
+    || (!document.documentElement.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+  const next = dark ? "light" : "dark";
+  applyTheme(next);
+  store.set("theme", next);
+};
+
+// Header
+$("title").textContent = D.project;
+const S = D.summary;
+const sub = [plural(S.scripts, "script"), plural(S.links, "link") + " between them"];
+if (D.compared_with) sub.push(`compared with ${D.compared_with.slice(0, 10)}`);
+if (!D.git.available) sub.push("no git history");
+$("subtitle").textContent = sub.join(" · ");
+
+// Tabs
+const TABS = ["priorities", "structure", "guide"];
+function show(tab) {
+  for (const t of TABS) {
+    $("tab-" + t).setAttribute("aria-selected", String(t === tab));
+    $(t).hidden = t !== tab;
+  }
+  if (tab === "structure") graph.start();
+  store.set("tab", tab);
+}
+for (const t of TABS) $("tab-" + t).onclick = () => show(t);
+
+// Findings, grouped: one item per function whatever limits it is past,
+// one per other finding, and the copies of each script.
+function limitOf(f) {
+  const m = /warn above (\d+)(?:, critical above (\d+))?/.exec(f.message);
+  return m ? [Number(m[1]), m[2] ? Number(m[2]) : null] : null;
+}
+function itemsOf(findings) {
+  const out = [], byFn = new Map();
+  for (const f of findings) {
+    const key = f.function ? f.function + "@" + f.line : null;
+    let it = key && byFn.get(key);
+    if (!it) {
+      it = { file: f.file, function: f.function, line: f.line, severity: f.severity, change: null, findings: [], hints: [], suggestions: [], related: [] };
+      if (key) byFn.set(key, it);
+      out.push(it);
+    }
+    it.findings.push(f);
+    if (RANK[f.severity] > RANK[it.severity]) it.severity = f.severity;
+    if (f.change === "new" || (f.change === "worse" && !it.change)) it.change = f.change;
+    for (const h of f.hints || []) if (!it.hints.some((x) => x.text === h.text)) it.hints.push(h);
+    if (f.suggestion) it.suggestions.push(f.suggestion);
+    for (const r of f.related || []) if (r !== f.file && !it.related.includes(r)) it.related.push(r);
+  }
+  for (const it of out) {
+    it.findings.sort((a, b) => RANK[b.severity] - RANK[a.severity]);
+    it.lead = it.findings[0].rule;
+    it.title = it.function ? `${guide(it.lead).verb} ${it.function}()` : `${guide(it.lead).name}`;
+    if (!it.function && it.lead === "cycle_detected") it.title = `Break the loop between ${it.related.length + 1} scripts`;
+    if (!it.function && it.lead === "file_lines_threshold") it.title = `Split ${fileName(it.file || "")}`;
+    if (!it.function && it.lead === "split-file-candidate") it.title = `Split ${fileName(it.file || "")} in two`;
+  }
+  return out;
+}
+const groups = [];
+{
+  const byFile = new Map();
+  const groupOf = (file) => {
+    if (!byFile.has(file)) { const g = { file, findings: [], dupes: [] }; byFile.set(file, g); groups.push(g); }
+    return byFile.get(file);
+  };
+  for (const f of D.findings) groupOf(f.file || "").findings.push(f);
+  for (const d of D.duplicates) {
+    groupOf(d.a).dupes.push({ lines: d.a_lines, other: d.b, otherLines: d.b_lines, tokens: d.tokens });
+    if (d.b !== d.a) groupOf(d.b).dupes.push({ lines: d.b_lines, other: d.a, otherLines: d.a_lines, tokens: d.tokens });
+  }
+}
+
+// Why an item comes first, in a few words.
+function reasons(it) {
+  const s = scripts.get(it.file);
+  const out = [];
+  if (it.severity === "critical") out.push(`<span class="badge critical">critical</span>`);
+  if (it.change) out.push(`<span class="badge new">${it.change} since ${esc(D.compared_with.slice(0, 7))}</span>`);
+  if (s && s.hotspot) out.push(`<span class="badge hot">changes often</span>`);
+  else if (s && s.commits_90d) out.push(`<span class="badge">${plural(s.commits_90d, "change")} in 90 days</span>`);
+  if (s && s.commits_90d === 0) out.push(`<span class="badge cold">unchanged for 90 days</span>`);
+  if (s && s.used_by.length >= 5) out.push(`<span class="badge">used by ${new Set(s.used_by.map((u) => u.script)).size} scripts</span>`);
+  return out.join("");
+}
+function score(it) {
+  const s = scripts.get(it.file);
+  return RANK[it.severity] * 10 + (it.change ? 6 : 0) + (s && s.hotspot ? 4 : 0) + (s && s.commits_90d === 0 ? -5 : 0)
+    + Math.min(3, it.findings.length - 1);
+}
+
+// Start here
+{
+  const all = groups.flatMap((g) => itemsOf(g.findings)).filter((it) => it.severity !== "info");
+  all.sort((a, b) => score(b) - score(a));
+  const picked = [], files = new Set();
+  for (const it of all) {
+    if (files.has(it.file)) continue;
+    files.add(it.file);
+    picked.push(it);
+    if (picked.length === 3) break;
+  }
+  $("start").innerHTML = picked.length
+    ? `<div class="start">${picked.map((it, i) => {
+        const h = it.hints[0];
+        return `<button class="step" data-open="${esc(it.file || "")}" data-line="${it.line || ""}">
+          <span class="num">${i + 1}</span>
+          <span class="act">${esc(it.title)}</span>
+          <span class="file">${esc(it.file || "the project")}${it.line ? ":" + it.line : ""}</span>
+          <span class="how">${h ? (h.line ? `Line ${h.line}: ` : "") + fmt(h.text) : fmt(guide(it.lead).how[0] || "")}</span>
+          <span class="why">${reasons(it)}</span>
+        </button>`;
+      }).join("")}</div>`
+    : `<div class="allclear">Nothing past a warning limit. Every script is within its limits.</div>`;
+}
+
+// Overview
+const filters = { sev: "warning", onlyNew: false };
+{
+  const cards = [
+    ["critical", S.critical, "critical", "far past a limit", "critical"],
+    ["warning", S.warning, "warnings", "past a limit", "warning"],
+  ];
+  if (D.compared_with) cards.push(["new", S.new + S.worse, "new or worse", `since ${D.compared_with.slice(0, 7)}`, "new"]);
+  cards.push(["", S.cycles, S.cycles === 1 ? "cycle" : "cycles", "scripts using each other in a loop", "cycles"]);
+  cards.push(["", S.duplicate_lines, "copied lines", "the same code in two places", "dupes"]);
+  $("cards").innerHTML = cards.map(([c, n, label, hint, action]) =>
+    `<button class="card ${c}" data-action="${action}" aria-pressed="false"><div class="n">${n}</div><div class="l"><b>${esc(label)}</b> ${esc(hint)}</div></button>`).join("");
+  for (const el of $("cards").querySelectorAll("button.card")) {
+    el.onclick = () => {
+      const a = el.dataset.action;
+      if (a === "critical") $("sev").value = $("sev").value === "critical" ? "warning" : "critical";
+      if (a === "warning") $("sev").value = "warning";
+      if (a === "new" && !$("only-new").disabled) $("only-new").checked = !$("only-new").checked;
+      if (a === "cycles") { $("q").value = $("q").value === "loop" ? "" : "loop"; }
+      if (a === "dupes") { $("q").value = $("q").value === "copied" ? "" : "copied"; }
+      renderList();
+    };
+  }
+}
+if (!D.compared_with) {
+  $("only-new").disabled = true;
+  $("new-label").classList.add("off");
+  $("new-label").title = "Make the report with --compare to see what is new.";
+}
+if (!D.git.available) {
+  $("hide-cold").disabled = true;
+  $("cold-label").classList.add("off");
+  $("cold-label").title = "Needs git history.";
+}
+
+function meter(rule, value, limit) {
+  const g = guide(rule);
+  if (value == null || !limit) return "";
+  const [warn, crit] = limit;
+  const top = Math.max(value, crit || warn * 1.6) * 1.1;
+  const cls = crit != null && value > crit ? "critical" : value > warn ? "warning" : "ok";
+  const limitText = crit != null ? `limit ${warn}, critical past ${crit}` : `limit ${warn}`;
+  return `<div class="measure" title="${esc(g.short)}"><div class="ml"><span>${esc(g.name)}</span><span><b>${value}</b> <span class="muted">· ${limitText}</span></span></div>
+    <div class="meter"><span class="${cls}" style="width:${Math.min(100, value / top * 100)}%"></span><i style="left:${warn / top * 100}%"></i>${crit != null ? `<i style="left:${crit / top * 100}%"></i>` : ""}</div></div>`;
+}
+function itemHtml(it) {
+  const s = scripts.get(it.file);
+  const where = it.line ? `line ${it.line}` : "";
+  const change = it.change ? `<span class="badge ${it.change}">${it.change}</span>` : "";
+  const measures = it.findings.map((f) => meter(f.rule, f.value, limitOf(f))).join("");
+  const plain = it.findings.filter((f) => f.value == null || !limitOf(f)).map((f) => `<div class="muted">${esc(f.message)}</div>`).join("");
+  const related = it.related.length ? `<div class="where">With ${it.related.map((r) => `<a class="jump" data-go="${esc(r)}">${esc(r)}</a>`).join(", ")}</div>` : "";
+  const todo = [...it.hints.map((h) => [h.line, h.text]), ...it.suggestions.map((x) => [null, x])];
+  const todoHtml = todo.length ? `<ul class="todo">${todo.map(([line, text]) =>
+    `<li><button class="ln${line ? "" : " none"}" data-copy="${esc((it.file || "") + ":" + (line || ""))}" title="Copy ${esc(it.file || "")}:${line || ""}">${line ? "line " + line : "·"}</button><span>${fmt(text)}</span></li>`).join("")}</ul>` : "";
+  const rules = [...new Set(it.findings.map((f) => f.rule))];
+  const why = rules.map((r) => {
+    const g = guide(r);
+    return `<p><b>${esc(g.name)}:</b> ${fmt(g.what || g.short)} ${fmt(g.why || "")}</p>`;
+  }).join("");
+  return `<div class="item"><span class="dot ${it.severity}"></span><div>
+    <div class="head"><span class="title">${esc(it.title)}</span>${change}<span class="where">${where}</span></div>
+    ${measures ? `<div class="measures">${measures}</div>` : ""}${plain}${related}${todoHtml}
+    ${why ? `<details class="why"><summary>Why it matters</summary><div class="text">${why}<p><a class="jump" data-guide="${esc(rules[0])}">More in the guide</a></p></div></details>` : ""}
+  </div></div>`;
+}
+
+function renderGroup(g, items, dupes) {
+  const s = scripts.get(g.file);
+  const worst = items.reduce((a, it) => Math.max(a, RANK[it.severity] || 0), dupes.length ? 2 : 0);
+  const sev = ["", "info", "warning", "critical"][worst];
+  const counts = {};
+  for (const it of items) counts[it.severity] = (counts[it.severity] || 0) + 1;
+  const fresh = items.filter((it) => it.change).length;
+  const badges = [];
+  for (const k of ["critical", "warning", "info"]) if (counts[k]) badges.push(`<span class="badge ${k}">${counts[k]} ${k}</span>`);
+  if (fresh) badges.push(`<span class="badge new">${fresh} new or worse</span>`);
+  if (dupes.length) badges.push(`<span class="badge">${plural(dupes.length, "copy", "copies")}</span>`);
+  if (s && s.commits_90d != null) {
+    badges.push(s.hotspot ? `<span class="badge hot" title="Among the scripts that change most">changes often</span>`
+      : s.commits_90d === 0 ? `<span class="badge cold" title="No commit in the last 90 days">unchanged for 90 days</span>`
+      : `<span class="badge">${plural(s.commits_90d, "change")} in 90 days</span>`);
+  }
+  const head = g.file ? pathHtml(g.file) : `<span class="path"><span class="name">Whole project</span></span>`;
+  const lines = s ? `<span class="where">${plural(s.lines, "line")}</span>` : "";
+  return `<details class="script" data-file="${esc(g.file)}"><summary><span class="dot ${sev}"></span>${head}${lines}<span class="badges">${badges.join("")}</span></summary><div class="body"></div></details>`;
+}
+const uniqUses = (uses) => { const m = new Map(); for (const u of uses) if (!m.has(u.script)) m.set(u.script, u); return [...m.values()]; };
+function renderBody(g, items, dupes) {
+  const s = scripts.get(g.file);
+  const parts = [];
+  if (items.length) parts.push(`<div>${items.map(itemHtml).join("")}</div>`);
+  if (dupes.length) {
+    parts.push(`<div><h3>Copied code</h3><ul class="todo">${dupes.map((d) =>
+      `<li><button class="ln" data-copy="${esc(g.file)}:${d.lines[0]}">lines ${d.lines[0]}–${d.lines[1]}</button><span>The same as <a class="jump" data-go="${esc(d.other)}">${esc(d.other)}</a>, lines ${d.otherLines[0]}–${d.otherLines[1]}. ${esc(guide("duplicate").how[0])}</span></li>`).join("")}</ul></div>`);
+  }
+  if (s && s.functions.length) {
+    const lim = {};
+    for (const f of g.findings) { const l = limitOf(f); if (l) lim[f.rule] = l; }
+    const flagged = new Set(g.findings.map((f) => f.function).filter(Boolean));
+    const fns = [...s.functions].sort((a, b) => (flagged.has(b.name) - flagged.has(a.name)) || (b.complexity - a.complexity) || (b.lines - a.lines));
+    const shown = fns.slice(0, Math.max(flagged.size, 6));
+    const cell = (v, l) => !l ? `<td>${v}</td>` : `<td class="${l[1] != null && v > l[1] ? "way-over" : v > l[0] ? "over" : ""}">${v}</td>`;
+    const th = (rule, label) => `<th><abbr title="${esc(guide(rule).short)}">${label}</abbr></th>`;
+    parts.push(`<div><h3>Its functions</h3><div class="scroll"><table><thead><tr><th>Function</th>${th("function_lines_threshold", "Length")}${th("cyclomatic_threshold", "Branching")}${th("nesting_threshold", "Depth")}${th("parameters_threshold", "Parameters")}</tr></thead><tbody>${shown.map((f) =>
+      `<tr><td><code>${esc(f.name)}</code> <span class="where">line ${f.line}</span></td>${cell(f.lines, lim.function_lines_threshold)}${cell(f.complexity, lim.cyclomatic_threshold)}${cell(f.nesting, lim.nesting_threshold)}${cell(f.parameters, lim.parameters_threshold)}</tr>`).join("")}</tbody></table></div>${fns.length > shown.length ? `<div class="where">and ${plural(fns.length - shown.length, "simpler function")}</div>` : ""}</div>`);
+  }
+  if (s) {
+    const list = (items) => items.length ? `<ul class="plain">${items.slice(0, 12).map((u) =>
+      `<li><a class="jump" data-go="${esc(u.script)}">${esc(u.script)}</a><span class="kind" title="${esc(HOW[u.how] || u.how)}">${esc(u.how)}</span></li>`).join("")}${items.length > 12 ? `<li class="muted">and ${items.length - 12} more</li>` : ""}</ul>` : `<div class="muted">No other script.</div>`;
+    const uses = uniqUses(s.uses), usedBy = uniqUses(s.used_by);
+    parts.push(`<div class="links"><div><h3>Uses ${uses.length}</h3>${list(uses)}</div><div><h3>Used by ${usedBy.length}</h3>${list(usedBy)}</div></div>`);
+  }
+  return parts.join("");
+}
+function renderList() {
+  const q = $("q").value.trim().toLowerCase();
+  const min = RANK[$("sev").value];
+  const onlyNew = $("only-new").checked;
+  const hideCold = $("hide-cold").checked;
+  for (const el of $("cards").querySelectorAll("button.card")) {
+    const a = el.dataset.action;
+    const on = (a === "critical" && $("sev").value === "critical") || (a === "new" && onlyNew)
+      || (a === "cycles" && q === "loop") || (a === "dupes" && q === "copied");
+    el.setAttribute("aria-pressed", String(on));
+  }
+  const out = [];
+  let shown = 0;
+  for (const g of groups) {
+    const s = scripts.get(g.file);
+    if (hideCold && s && s.commits_90d === 0) continue;
+    let items = itemsOf(g.findings).filter((it) => RANK[it.severity] >= min && (!onlyNew || it.change));
+    let dupes = !onlyNew && min <= RANK.warning ? g.dupes : [];
+    if (q) {
+      const text = (it) => [it.title, it.function, ...it.findings.map((f) => guide(f.rule).name + " " + f.rule), ...it.hints.map((h) => h.text)].join(" ").toLowerCase();
+      if (q === "loop") { items = items.filter((it) => it.lead === "cycle_detected"); dupes = []; }
+      else if (q === "copied") { items = []; }
+      else if (!g.file.toLowerCase().includes(q)) {
+        items = items.filter((it) => text(it).includes(q));
+        if (!"copied code".includes(q)) dupes = [];
+      }
+    }
+    if (!items.length && !dupes.length) continue;
+    shown += items.length + dupes.length;
+    out.push([g, items, dupes]);
+  }
+  out.sort((a, b) => Math.max(...b[1].map(score), b[2].length ? 20 : 0) - Math.max(...a[1].map(score), a[2].length ? 20 : 0));
+  $("count").textContent = `${plural(shown, "thing")} to look at in ${plural(out.length, "script")}`;
+  if (!out.length) {
+    $("list").innerHTML = `<div class="empty">${D.findings.length || D.duplicates.length ? "Nothing matches these filters." : "No findings: every script is within its limits."}</div>`;
+    return;
+  }
+  $("list").innerHTML = out.map(([g, i, d]) => renderGroup(g, i, d)).join("");
+  const byFile = new Map(out.map((x) => [x[0].file, x]));
+  for (const el of $("list").querySelectorAll("details.script")) {
+    el.addEventListener("toggle", () => {
+      const body = el.querySelector(".body");
+      if (el.open && !body.innerHTML) body.innerHTML = renderBody(...byFile.get(el.dataset.file));
+    });
+  }
+  if (out.length <= 3) for (const el of $("list").querySelectorAll("details.script")) el.open = true;
+}
+for (const id of ["q", "sev", "only-new", "hide-cold"]) $(id).addEventListener("input", renderList);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    const target = $("structure").hidden ? $("q") : $("gq");
+    if (!$("guide").hidden) show("priorities");
+    target.focus();
+  }
+});
+function openScript(file, line) {
+  show("priorities");
+  $("q").value = "";
+  $("sev").value = "info";
+  $("only-new").checked = false;
+  $("hide-cold").checked = false;
+  renderList();
+  const el = [...$("list").querySelectorAll("details.script")].find((d) => d.dataset.file === file);
+  if (!el) return;
+  el.open = true;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-copy]");
+  if (c) { e.preventDefault(); copy(c.dataset.copy.replace(/:$/, "")); return; }
+  const a = e.target.closest("a.jump[data-go]");
+  if (a) { e.preventDefault(); show("structure"); graph.select(a.dataset.go); return; }
+  const gd = e.target.closest("[data-guide]");
+  if (gd) { e.preventDefault(); show("guide"); const el = $("g-" + gd.dataset.guide); if (el) el.scrollIntoView({ behavior: "smooth" }); return; }
+  const o = e.target.closest("[data-open]");
+  if (o) { e.preventDefault(); openScript(o.dataset.open, o.dataset.line); }
+});
+renderList();
+
+// Guide
+{
+  const order = ["cyclomatic_threshold", "function_lines_threshold", "nesting_threshold", "duplicate", "cycle_detected", "file_lines_threshold", "split-file-candidate", "parameters_threshold", "forbidden_dependency"];
+  $("guide").innerHTML = `<div class="intro"><p><b>How the list is ordered.</b> Critical findings first, then what is new or worse since the compared commit, then the scripts that change most: a hard function in a file nobody touches costs little until someone works on it. A limit is a warning, not a rule: it points at code worth a second look.</p></div>
+    <div class="guide">${order.map((r) => {
+      const g = GUIDE[r];
+      return `<div class="g" id="g-${esc(r)}"><h3>${esc(g.name)}</h3><p class="short">${esc(g.short)}</p>
+        ${g.what ? `<h4>What it counts</h4><p>${fmt(g.what)}</p>` : ""}
+        ${g.why ? `<h4>Why it matters</h4><p>${fmt(g.why)}</p>` : ""}
+        <h4>What to do</h4><ul>${g.how.map((x) => `<li>${fmt(x)}</li>`).join("")}</ul></div>`;
+    }).join("")}</div>`;
+}
+
+// Structure
+const graph = (() => {
+  let started = false, nodes = [], edges = [], byId = new Map(), selected = null;
+  let view = { x: 0, y: 0, w: 800, h: 600 }, fitView = null;
+  const svg = $("svg");
+  const NS = "http://www.w3.org/2000/svg";
+  const PALETTE = ["#4652c4", "#26804f", "#a95d10", "#7439bd", "#21879a", "#b33f6a", "#677a18", "#8a5a2b", "#3466ad", "#6c6c7a"];
+  const top = (p) => p.includes("/") ? p.split("/")[0] : "(root)";
+  const folders = [...new Set(D.scripts.map((s) => top(s.path)))].sort();
+  const hidden = new Set();
+  const color = (p) => PALETTE[folders.indexOf(top(p)) % PALETTE.length];
+  const cycleOf = new Map();
+  for (const c of D.cycles) for (const s of c.scripts) cycleOf.set(s, c);
+  const worst = new Map();
+  for (const f of D.findings) if (f.file) worst.set(f.file, Math.max(worst.get(f.file) || 0, RANK[f.severity]));
+  function setView(v) {
+    view = v;
+    svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+    // Labels and strokes keep their size on screen at any zoom.
+    const width = svg.getBoundingClientRect().width || 800;
+    svg.style.setProperty("--u", String(v.w / width));
+  }
+  function build() {
+    const alone = $("show-alone").checked;
+    const linked = new Set();
+    for (const s of D.scripts) for (const u of s.uses) if (scripts.has(u.script)) { linked.add(s.path); linked.add(u.script); }
+    const keep = D.scripts.filter((s) => (alone || linked.has(s.path)) && !hidden.has(top(s.path)));
+    const old = new Map(nodes.map((n) => [n.id, n]));
+    nodes = keep.map((s, i) => {
+      const o = old.get(s.path);
+      const a = (i / Math.max(1, keep.length)) * Math.PI * 2;
+      return { id: s.path, s, r: 4 + Math.min(10, Math.sqrt(s.lines) / 3), x: o ? o.x : Math.cos(a) * 300 + (i % 7), y: o ? o.y : Math.sin(a) * 300 + (i % 5), vx: 0, vy: 0 };
+    });
+    byId = new Map(nodes.map((n) => [n.id, n]));
+    const seen = new Set();
+    edges = [];
+    for (const s of keep) for (const u of s.uses) {
+      const key = s.path + "\u0000" + u.script;
+      if (seen.has(key) || !byId.has(u.script)) continue;
+      seen.add(key);
+      const c = cycleOf.get(s.path);
+      edges.push({ a: byId.get(s.path), b: byId.get(u.script), cycle: !!c && c === cycleOf.get(u.script) });
+    }
+    $("gcount").textContent = `${plural(nodes.length, "script")}, ${plural(edges.length, "link")}`;
+    layout();
+    draw();
+  }
+  let edgeEls = [], nodeEls = [], labelEls = [];
+  function draw() {
+    svg.innerHTML = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8888a0" fill-opacity="0.7"/></marker></defs>`;
+    const gE = document.createElementNS(NS, "g"), gN = document.createElementNS(NS, "g"), gL = document.createElementNS(NS, "g");
+    svg.append(gE, gN, gL);
+    edgeEls = edges.map((e) => {
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("class", "edge" + (e.cycle ? " cycle" : ""));
+      l.setAttribute("marker-end", "url(#arrow)");
+      gE.appendChild(l);
+      return l;
+    });
+    nodeEls = nodes.map((n) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("r", n.r);
+      c.setAttribute("fill", color(n.id));
+      c.setAttribute("class", "node" + (cycleOf.has(n.id) ? " cycle" : ""));
+      c.addEventListener("click", (e) => { e.stopPropagation(); select(n.id); });
+      c.addEventListener("pointerenter", (e) => tip(n, e));
+      c.addEventListener("pointerleave", () => { $("tip").style.opacity = 0; });
+      gN.appendChild(c);
+      return c;
+    });
+    labelEls = nodes.map((n) => {
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("class", "label");
+      t.textContent = fileName(n.id).replace(/\.gd$/, "");
+      gL.appendChild(t);
+      return t;
+    });
+    place();
+    highlight();
+  }
+  function tip(n, e) {
+    const s = n.s, f = D.findings.filter((x) => x.file === n.id).length;
+    const t = $("tip");
+    t.textContent = `${n.id} · ${plural(s.lines, "line")}${f ? " · " + plural(f, "finding") : ""}`;
+    const r = $("canvas").getBoundingClientRect();
+    t.style.left = Math.min(r.width - 10, e.clientX - r.left + 12) + "px";
+    t.style.top = (e.clientY - r.top + 12) + "px";
+    t.style.opacity = 1;
+  }
+  // Lays the scripts out at once: linked scripts pull together, all push
+  // apart, and each is drawn toward the others of its folder.
+  function layout() {
+    const groupOf = nodes.map((n) => top(n.id));
+    for (let step = 0; step < 360; step++) {
+      const heat = 1 - step / 360;
+      const centers = new Map();
+      for (let i = 0; i < nodes.length; i++) {
+        const c = centers.get(groupOf[i]) || { x: 0, y: 0, n: 0 };
+        c.x += nodes[i].x; c.y += nodes[i].y; c.n++;
+        centers.set(groupOf[i], c);
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = a.x - b.x, dy = a.y - b.y, d2 = Math.max(dx * dx + dy * dy, 25), d = Math.sqrt(d2);
+          const f = 1600 / d2 / d;
+          a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+        }
+        const c = centers.get(groupOf[i]);
+        a.vx += (c.x / c.n - a.x) * 0.03 - a.x * 0.01;
+        a.vy += (c.y / c.n - a.y) * 0.03 - a.y * 0.01;
+      }
+      for (const e of edges) {
+        const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = (d - 60) * 0.03 / d;
+        e.a.vx += dx * f; e.a.vy += dy * f; e.b.vx -= dx * f; e.b.vy -= dy * f;
+      }
+      for (const n of nodes) {
+        n.x += Math.max(-30, Math.min(30, n.vx)) * heat;
+        n.y += Math.max(-30, Math.min(30, n.vy)) * heat;
+        n.vx *= 0.5; n.vy *= 0.5;
+      }
+    }
+    fitView = viewOf(nodes);
+    setView(fitView);
+  }
+  // The view that shows `list`, in the canvas's shape so that scripts stay
+  // round.
+  function viewOf(list) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const n of list) {
+      x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r);
+      x1 = Math.max(x1, n.x + n.r + 90); y1 = Math.max(y1, n.y + n.r);
+    }
+    if (!list.length) { x0 = y0 = 0; x1 = y1 = 100; }
+    const box = svg.getBoundingClientRect();
+    const ratio = box.width && box.height ? box.width / box.height : 4 / 3;
+    let w = Math.max(x1 - x0 + 40, 220), h = Math.max(y1 - y0 + 40, 160);
+    if (w / h < ratio) w = h * ratio; else h = w / ratio;
+    return { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h };
+  }
+  function place() {
+    edges.forEach((e, i) => {
+      const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const l = edgeEls[i];
+      l.setAttribute("x1", e.a.x); l.setAttribute("y1", e.a.y);
+      l.setAttribute("x2", e.b.x - dx / d * (e.b.r + 2)); l.setAttribute("y2", e.b.y - dy / d * (e.b.r + 2));
+    });
+    nodes.forEach((n, i) => {
+      nodeEls[i].setAttribute("cx", n.x); nodeEls[i].setAttribute("cy", n.y);
+      labelEls[i].setAttribute("x", n.x + n.r + 3); labelEls[i].setAttribute("y", n.y + 4);
+    });
+  }
+  function highlight() {
+    const q = $("gq").value.trim().toLowerCase();
+    let near = null;
+    if (selected) {
+      near = new Set([selected]);
+      for (const e of edges) { if (e.a.id === selected) near.add(e.b.id); if (e.b.id === selected) near.add(e.a.id); }
+    }
+    nodes.forEach((n, i) => {
+      const match = q && n.id.toLowerCase().includes(q);
+      const dim = (near && !near.has(n.id)) || (q && !match);
+      nodeEls[i].classList.toggle("dim", !!dim);
+      nodeEls[i].classList.toggle("sel", n.id === selected);
+      labelEls[i].classList.toggle("dim", !!dim);
+      labelEls[i].style.display = (near ? near.has(n.id) : (q ? match : n.r > 9 || worst.get(n.id) === 3)) ? "" : "none";
+    });
+    edges.forEach((e, i) => {
+      const el = edgeEls[i];
+      el.classList.toggle("dim", !!near && e.a.id !== selected && e.b.id !== selected);
+      el.classList.toggle("out", !!selected && e.a.id === selected && !e.cycle);
+      el.classList.toggle("in", !!selected && e.b.id === selected && !e.cycle);
+    });
+  }
+  function side() {
+    const s = selected && scripts.get(selected);
+    if (!s) {
+      $("side").innerHTML = `<h2>How scripts connect</h2><p class="muted">An arrow goes from a script to one it uses: by extends, preload or load, by its class name, as an autoload, or through a scene. Circles grow with the script's length. A red ring marks a script in a cycle.</p><p class="muted">Click a script to see what it uses (blue) and what uses it (green). Drag to move, scroll to zoom, press <kbd>/</kbd> to find a script.</p>`;
+      return;
+    }
+    const f = D.findings.filter((x) => x.file === s.path);
+    const list = (items, none) => items.length ? `<ul class="plain">${items.map((u) =>
+      `<li><a class="jump" data-go="${esc(u.script)}">${esc(u.script)}</a> <span class="where">${esc(HOW[u.how] || u.how)}, line ${u.line}</span></li>`).join("")}</ul>` : `<div class="muted">${none}</div>`;
+    const c = cycleOf.get(s.path);
+    $("side").innerHTML = `<h2>${pathHtml(s.path)}</h2><div class="where">${plural(s.lines, "line")} · ${plural(s.functions.length, "function")}${s.commits_90d != null ? " · " + plural(s.commits_90d, "change") + " in 90 days" : ""}</div>
+      ${f.length ? `<p><a class="jump" data-open="${esc(s.path)}">${plural(f.length, "finding")} to look at</a></p>` : ""}
+      ${c ? `<p style="color:var(--critical)">In a loop with ${plural(c.scripts.length - 1, "other script")}${c.severity === "warning" ? ", through extends or preload" : ""}. <a class="jump" data-guide="cycle_detected">What to do</a></p>` : ""}
+      <h3>Uses</h3>${list(uniqUses(s.uses), "No other script.")}
+      <h3>Used by</h3>${list(uniqUses(s.used_by), "No other script.")}`;
+  }
+  function select(id) {
+    selected = id && scripts.has(id) ? id : null;
+    if (selected && !byId.has(selected)) {
+      hidden.delete(top(selected));
+      $("show-alone").checked = true;
+      legend();
+      build();
+    }
+    highlight();
+    side();
+    if (selected && byId.has(selected)) {
+      const near = new Set([selected]);
+      for (const e of edges) { if (e.a.id === selected) near.add(e.b.id); if (e.b.id === selected) near.add(e.a.id); }
+      // Wider, so that the labels of a crowd spread out.
+      const v = viewOf(nodes.filter((n) => near.has(n.id)));
+      setView(fitView && v.w > fitView.w ? fitView : v);
+    } else if (fitView) {
+      setView(fitView);
+    }
+  }
+  function legend() {
+    $("legend").innerHTML = folders.map((f) =>
+      `<button style="--c:${color(f + "/x")}" data-folder="${esc(f)}" aria-pressed="${!hidden.has(f)}" title="Show or hide ${esc(f)}">${esc(f)}</button>`).join("");
+    for (const b of $("legend").querySelectorAll("button")) b.onclick = () => {
+      const f = b.dataset.folder;
+      if (hidden.has(f)) hidden.delete(f); else hidden.add(f);
+      legend();
+      build();
+    };
+  }
+  // Pan and zoom.
+  function zoom(factor, cx, cy) {
+    const v = view;
+    cx = cx ?? v.x + v.w / 2; cy = cy ?? v.y + v.h / 2;
+    setView({ x: cx - (cx - v.x) * factor, y: cy - (cy - v.y) * factor, w: v.w * factor, h: v.h * factor });
+  }
+  function toSvg(e) {
+    const r = svg.getBoundingClientRect();
+    return [view.x + (e.clientX - r.left) / r.width * view.w, view.y + (e.clientY - r.top) / r.height * view.h];
+  }
+  svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = toSvg(e); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, x, y); }, { passive: false });
+  let drag = null;
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.target.classList.contains("node")) return;
+    drag = { x: e.clientX, y: e.clientY, v: { ...view }, moved: false };
+    svg.setPointerCapture(e.pointerId);
+    svg.classList.add("dragging");
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const r = svg.getBoundingClientRect();
+    const dx = (e.clientX - drag.x) / r.width * drag.v.w, dy = (e.clientY - drag.y) / r.height * drag.v.h;
+    if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3) drag.moved = true;
+    setView({ ...drag.v, x: drag.v.x - dx, y: drag.v.y - dy });
+  });
+  svg.addEventListener("pointerup", () => {
+    if (drag && !drag.moved) select(null);
+    drag = null;
+    svg.classList.remove("dragging");
+  });
+  $("zin").onclick = () => zoom(1 / 1.3);
+  $("zout").onclick = () => zoom(1.3);
+  $("zfit").onclick = () => fitView && setView(fitView);
+  $("show-alone").addEventListener("input", build);
+  $("gq").addEventListener("input", highlight);
+  $("gq").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const q = $("gq").value.trim().toLowerCase();
+    const n = nodes.find((x) => x.id.toLowerCase().includes(q));
+    if (n) select(n.id);
+  });
+  $("cycles").innerHTML = D.cycles.length ? `<h2 class="section">Cycles</h2>` + D.cycles.map((c) =>
+    `<div class="cycle-row"><span class="badge ${c.severity}">${c.severity === "warning" ? "through extends or preload" : "through types or calls"}</span> ${c.scripts.map((s) => `<a class="jump" data-go="${esc(s)}">${esc(s)}</a>`).join(", ")}</div>`).join("") : "";
+  return {
+    start() { if (!started) { started = true; legend(); build(); side(); } },
+    select(id) { this.start(); select(id); },
+  };
+})();
+
+{
+  const tab = store.get("tab");
+  if (TABS.includes(tab) && tab !== "priorities") show(tab);
+}
+</script>
+</body>
+</html>

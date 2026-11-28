@@ -45,6 +45,32 @@ The `upload-artifact` step runs even on failure so you can inspect the report wh
 
 Start with `--fail-on critical` and tune thresholds in `gdhealth.toml` until the baseline passes. Then tighten to `warning` once the team has resolved the critical findings.
 
+## Failing on new debt only
+
+A project that adopts gdhealth late has findings nobody will fix this week. `--compare` lets CI
+fail on what a change adds and pass on what was already there:
+
+```sh
+gdhealth health --root . --fail-on warning --compare origin/main
+```
+
+gdhealth analyzes the project a second time as it was where the branch left `origin/main` (their
+merge base, so what `main` gained since does not count against the branch), with the same settings.
+Each finding is then:
+
+| `change` | Meaning | Counts for `--fail-on` |
+|---|---|---|
+| `new` | Not there before, such as a new function over the limits | yes |
+| `worse` | There before, with a lower value or severity | yes |
+| `existing` | There before, as bad or worse | no |
+
+A finding is the same one when it has the same rule, function and files, so a function renamed or
+moved to another file counts as new. The checkout needs the compared commit: with
+`actions/checkout`, set `fetch-depth: 0`.
+
+This is SonarQube's "clean as you code" applied to code health: the overall numbers improve as
+the code people work on gets cleaner, without a cleanup sprint first.
+
 ## Policy-only check
 
 If you only want to check architecture rules (not complexity thresholds):

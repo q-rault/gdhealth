@@ -137,7 +137,7 @@ fn kind_rank(kind: &DependencyKind) -> u8 {
         DependencyKind::Extends => 0,
         DependencyKind::Preload | DependencyKind::ConstPreload => 1,
         DependencyKind::Load => 2,
-        DependencyKind::UnknownScriptReference => 3,
+        _ => 3,
     }
 }
 

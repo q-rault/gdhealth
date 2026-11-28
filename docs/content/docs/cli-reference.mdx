@@ -71,6 +71,7 @@ gdhealth policy --root <path> [--format json|text] [--fail-on critical|warning|i
 | `--format <fmt>` | `text` | `json` or `text` only |
 | `--output <file>` | stdout | Write output to a file |
 | `--fail-on <sev>` | off | Exit 1 if any finding is at or above this severity |
+| `--compare <rev>` | off | Mark each finding `new`, `worse` or `existing` against the project where this branch left `<rev>`; with `--fail-on`, only new and worse findings count. See [Failing on new debt only](/docs/recipe-ci#failing-on-new-debt-only) |
 
 ---
 
@@ -102,11 +103,16 @@ When `--output <file>` is set, writes a single file in `--format json|text` inst
 | `--format <fmt>` | `text` | `json` or `text` — only used when `--output` is set |
 | `--output <file>` | bundle | Write single file instead of the bundle |
 | `--fail-on <sev>` | off | Exit 1 if any finding is at or above this severity |
+| `--compare <rev>` | off | Mark each finding `new`, `worse` or `existing` against the project where this branch left `<rev>`; with `--fail-on`, only new and worse findings count. See [Failing on new debt only](/docs/recipe-ci#failing-on-new-debt-only) |
 | `--no-git` | off | Skip git-derived signals even if `[git] enabled = true` |
 
 `health.json` additionally carries `git_available`, `repo_bus_factor`, `top_churn_files`, and
 `top_co_changes`. `metrics.json` carries `duplication` (clone pairs) and cycle/split-file policy
 findings may carry a `suggested_fix`. See [Schema Reference](/docs/schema-reference).
+
+With git history, findings of the same severity come busiest file first: a long function in a file
+that changes every week costs more than one in a file nobody touched for months. Churn never changes
+a finding's severity, so a finding neither turns critical nor passes as time goes by.
 
 ---
 
@@ -162,7 +168,7 @@ Always exits 0. Diagnostic only — never part of `health` or CI gating.
 | `emerge-json` | ✓ | | | |
 | `emerge-html` | ✓ | | | |
 
-`emerge-html` writes a self-contained browser viewer to `reports/code-health/browser/emerge.html`.
+`emerge-html` writes a self-contained report page to `reports/code-health/browser/emerge.html`: the findings by script in the order to work on them, and which script uses which. `health` writes it into the bundle too. With `--compare REV` it marks what is new or worse.
 
 Using an unsupported format for a command exits 1 with an error message.
 

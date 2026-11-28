@@ -12,7 +12,10 @@ use std::collections::BTreeMap;
 pub fn evaluate_policy(config: &Config, options: &CommandOptions) -> Result<PolicyReport> {
     let graph = build_graph(config, options)?;
     let metrics = compute_metrics(config, options)?;
-    let findings = collect_findings(config, &graph, &metrics)?;
+    let mut findings = collect_findings(config, &graph, &metrics)?;
+    crate::compare::compare(options, &mut findings, |options| {
+        Ok(evaluate_policy(config, options)?.findings)
+    })?;
 
     Ok(PolicyReport {
         metadata: OutputMetadata::default(),
@@ -28,6 +31,8 @@ pub fn enforce_fail_on(findings: &[PolicyFinding], fail_on: Option<&str>) -> Res
     let threshold = Severity::parse(raw_threshold)?;
     let matched = findings
         .iter()
+        // Compared with an older revision, what was already there passes.
+        .filter(|finding| finding.change != Some(crate::model::FindingChange::Existing))
         .filter(|finding| {
             Severity::parse(&finding.severity).is_ok_and(|severity| severity >= threshold)
         })
@@ -64,11 +69,7 @@ pub fn collect_findings(
         &config.thresholds,
         &metrics.functions,
     ));
-    findings.extend(evaluate_cycles(
-        &config.policy.allow_cycles,
-        &group_by_file,
-        graph,
-    )?);
+    findings.extend(evaluate_cycles(&config.policy.allow_cycles, graph)?);
 
     findings.sort_by(|left, right| {
         severity_rank(&right.severity)
@@ -111,6 +112,7 @@ fn evaluate_forbidden_dependencies(
                     line: Some(edge.line),
                     related_files: vec![edge.from.clone(), edge.to.clone()],
                     suggested_fix: None,
+                    ..Default::default()
                 });
             }
         }
@@ -135,7 +137,7 @@ fn evaluate_file_thresholds(
                 rule_id: "file_lines_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{} has {} lines (warn {}, critical {})",
+                    "{} has {} lines (warn above {}, critical above {})",
                     file.file,
                     file.line_count,
                     thresholds.file_lines_warn,
@@ -143,8 +145,11 @@ fn evaluate_file_thresholds(
                 ),
                 file: Some(file.file.clone()),
                 line: None,
+                value: Some(file.line_count),
                 related_files: vec![file.file.clone()],
+                hints: crate::advice::file_length(),
                 suggested_fix: None,
+                ..Default::default()
             });
         }
     }
@@ -168,7 +173,7 @@ fn evaluate_function_thresholds(
                 rule_id: "function_lines_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{}::{} spans {} lines (warn {}, critical {})",
+                    "{}::{} has {} lines of code (warn above {}, critical above {})",
                     function.file,
                     function.function_name,
                     function.line_count,
@@ -177,8 +182,12 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.line_count),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::length(function),
                 suggested_fix: None,
+                ..Default::default()
             });
         }
 
@@ -191,7 +200,7 @@ fn evaluate_function_thresholds(
                 rule_id: "cyclomatic_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{}::{} has cyclomatic estimate {} (warn {}, critical {})",
+                    "{}::{} has complexity {} (warn above {}, critical above {})",
                     function.file,
                     function.function_name,
                     function.cyclomatic_estimate,
@@ -200,8 +209,12 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.cyclomatic_estimate),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::complexity(function),
                 suggested_fix: None,
+                ..Default::default()
             });
         }
 
@@ -214,7 +227,7 @@ fn evaluate_function_thresholds(
                 rule_id: "nesting_threshold".to_string(),
                 severity: severity.to_string(),
                 message: format!(
-                    "{}::{} has nesting depth {} (warn {}, critical {})",
+                    "{}::{} has nesting depth {} (warn above {}, critical above {})",
                     function.file,
                     function.function_name,
                     function.max_nesting_depth,
@@ -223,17 +236,21 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.max_nesting_depth),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::nesting(function),
                 suggested_fix: None,
+                ..Default::default()
             });
         }
 
-        if function.parameter_count >= thresholds.parameters_warn {
+        if function.parameter_count > thresholds.parameters_warn {
             findings.push(PolicyFinding {
                 rule_id: "parameters_threshold".to_string(),
                 severity: Severity::Warning.to_string(),
                 message: format!(
-                    "{}::{} has {} parameters (warn {})",
+                    "{}::{} has {} parameters (warn above {})",
                     function.file,
                     function.function_name,
                     function.parameter_count,
@@ -241,8 +258,12 @@ fn evaluate_function_thresholds(
                 ),
                 file: Some(function.file.clone()),
                 line: Some(function.start_line),
+                function: Some(function.function_name.clone()),
+                value: Some(function.parameter_count),
                 related_files: vec![function.file.clone()],
+                hints: crate::advice::parameters(function),
                 suggested_fix: None,
+                ..Default::default()
             });
         }
     }
@@ -250,11 +271,7 @@ fn evaluate_function_thresholds(
     findings
 }
 
-fn evaluate_cycles(
-    allow_cycles: &[String],
-    group_by_file: &BTreeMap<String, Option<String>>,
-    graph: &GraphReport,
-) -> Result<Vec<PolicyFinding>> {
+fn evaluate_cycles(allow_cycles: &[String], graph: &GraphReport) -> Result<Vec<PolicyFinding>> {
     let allowlist = compile_allowlist(allow_cycles)?;
     let mut findings = Vec::new();
 
@@ -263,12 +280,10 @@ fn evaluate_cycles(
             continue;
         }
 
-        let severity = if cycle.iter().any(|file| {
-            matches!(
-                group_by_file.get(file).and_then(|group| group.as_deref()),
-                Some("net") | Some("server") | Some("ai")
-            )
-        }) {
+        // A loop through `extends` and `preload` can stop a script from
+        // loading. One that needs a type or a call to close costs nothing
+        // when the scripts load, in Godot 4.
+        let severity = if loops_when_loading(cycle, graph) {
             Severity::Warning
         } else {
             Severity::Info
@@ -277,15 +292,48 @@ fn evaluate_cycles(
         findings.push(PolicyFinding {
             rule_id: "cycle_detected".to_string(),
             severity: severity.to_string(),
-            message: format!("dependency cycle detected: {}", cycle.join(" -> ")),
+            message: format!(
+                "dependency cycle: {} use each other{}",
+                cycle.join(", "),
+                if severity == Severity::Info {
+                    ", by type or call only"
+                } else {
+                    ", through extends or preload"
+                }
+            ),
             file: cycle.first().cloned(),
             line: None,
             related_files: cycle.clone(),
+            hints: crate::advice::cycle(severity == Severity::Warning),
             suggested_fix: None,
+            ..Default::default()
         });
     }
 
     Ok(findings)
+}
+
+/// Whether the scripts of `cycle` still loop through the uses that load a
+/// script with its user alone.
+fn loops_when_loading(cycle: &[String], graph: &GraphReport) -> bool {
+    let members: std::collections::BTreeSet<&str> = cycle.iter().map(String::as_str).collect();
+    let files: Vec<_> = graph
+        .files
+        .iter()
+        .filter(|file| members.contains(file.path.as_str()))
+        .cloned()
+        .collect();
+    let edges: Vec<_> = graph
+        .edges
+        .iter()
+        .filter(|edge| {
+            crate::graph::loads_with_script(&edge.kind)
+                && members.contains(edge.from.as_str())
+                && members.contains(edge.to.as_str())
+        })
+        .cloned()
+        .collect();
+    !crate::graph::find_cycles(&files, &edges).is_empty()
 }
 
 fn compile_allowlist(patterns: &[String]) -> Result<Option<GlobSet>> {
@@ -320,16 +368,18 @@ fn is_allowlisted_cycle(cycle: &[String], allowlist: &Option<GlobSet>) -> bool {
 }
 
 fn threshold_severity(value: usize, warn: usize, critical: usize) -> Option<Severity> {
-    if value >= critical {
+    // A limit is the most allowed, as in gdtidy and most linters: warn 40
+    // lets 40 through and flags 41.
+    if value > critical {
         Some(Severity::Critical)
-    } else if value >= warn {
+    } else if value > warn {
         Some(Severity::Warning)
     } else {
         None
     }
 }
 
-fn severity_rank(value: &str) -> usize {
+pub(crate) fn severity_rank(value: &str) -> usize {
     Severity::parse(value)
         .map(|severity| severity.rank())
         .unwrap_or(0)
@@ -455,6 +505,7 @@ mod tests {
                 max_nesting_depth: 7,
                 parameter_count: 6,
                 hotspot_score: 99,
+                spots: Default::default(),
             }],
             entities: Vec::new(),
             signal_flow: crate::model::SignalFlowReport {
@@ -519,6 +570,7 @@ mod tests {
                 line: None,
                 related_files: vec![],
                 suggested_fix: None,
+                ..Default::default()
             },
             PolicyFinding {
                 rule_id: "y".to_string(),
@@ -528,6 +580,7 @@ mod tests {
                 line: None,
                 related_files: vec![],
                 suggested_fix: None,
+                ..Default::default()
             },
         ];
 

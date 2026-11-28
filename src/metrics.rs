@@ -8,7 +8,7 @@ use crate::error::{GdHealthError, Result};
 use crate::graph::build_graph;
 use crate::isolate::isolate;
 use crate::model::{FileMetric, FunctionMetric, MetricsReport, OutputMetadata};
-use crate::model::{SignalFileFlow, SignalFlowReport};
+use crate::model::{SignalFileFlow, SignalFlowReport, SignalOperation, UnresolvedSignalReference};
 use crate::parser::signal_flow::analyze_signal_flow_tree;
 use crate::parser::structure::{self, FunctionKind};
 use std::collections::BTreeMap;
@@ -74,6 +74,7 @@ pub fn compute_metrics(config: &Config, options: &CommandOptions) -> Result<Metr
                     function.parameter_count,
                     function.line_count,
                 ),
+                spots: function.spots,
             })
             .collect::<Vec<_>>();
 
@@ -136,6 +137,12 @@ pub fn compute_metrics(config: &Config, options: &CommandOptions) -> Result<Metr
         });
     }
 
+    credit_signals_to_declarers(
+        &mut file_metrics,
+        &mut signal_files,
+        &mut unresolved_signal_references,
+    );
+
     file_metrics.sort_by(|left, right| {
         right
             .file_hotspot_score
@@ -193,6 +200,56 @@ pub fn compute_metrics(config: &Config, options: &CommandOptions) -> Result<Metr
         },
         duplication: duplication_report,
     })
+}
+
+/// `_health.died.connect(...)` connects to a signal of another script. When
+/// one script alone declares a signal of that name, the connection (or emit)
+/// is that script's, and is no longer unresolved. What stays unresolved is
+/// mostly the engine's signals, `pressed` or `timeout`, or a name that more
+/// than one script declares.
+fn credit_signals_to_declarers(
+    file_metrics: &mut [FileMetric],
+    signal_files: &mut [SignalFileFlow],
+    unresolved: &mut Vec<UnresolvedSignalReference>,
+) {
+    let mut declarers = BTreeMap::<&str, Vec<usize>>::new();
+    for (index, flow) in signal_files.iter().enumerate() {
+        for signal in &flow.declarations {
+            declarers.entry(signal.as_str()).or_default().push(index);
+        }
+    }
+    let mut credits = Vec::new();
+    let mut kept = Vec::new();
+    for reference in unresolved.drain(..) {
+        let declarer = reference
+            .signal
+            .as_deref()
+            .and_then(|signal| declarers.get(signal))
+            .filter(|files| files.len() == 1)
+            .map(|files| files[0]);
+        match declarer {
+            Some(index) => credits.push((index, reference.file.clone(), reference.operation)),
+            None => kept.push(reference),
+        }
+    }
+    *unresolved = kept;
+    for (index, from, operation) in credits {
+        let flow = &mut signal_files[index];
+        match operation {
+            SignalOperation::Emit => flow.signal_emit_count += 1,
+            SignalOperation::Connect => flow.signal_connection_count += 1,
+        }
+        if let Some(metric) = file_metrics.iter_mut().find(|m| m.file == flow.file) {
+            metric.signal_emit_count = flow.signal_emit_count;
+            metric.signal_connection_count = flow.signal_connection_count;
+        }
+        if let Some(flow) = signal_files.iter_mut().find(|f| f.file == from) {
+            flow.unresolved_signal_reference_count -= 1;
+        }
+        if let Some(metric) = file_metrics.iter_mut().find(|m| m.file == from) {
+            metric.unresolved_signal_reference_count -= 1;
+        }
+    }
 }
 
 fn read_file(root: &Path, path: &str) -> Result<String> {
@@ -277,6 +334,7 @@ pub(crate) struct FunctionAnalysis {
     cyclomatic_estimate: usize,
     max_nesting_depth: usize,
     parameter_count: usize,
+    spots: crate::model::Spots,
 }
 
 #[cfg(test)]
@@ -292,11 +350,12 @@ pub(crate) fn analyze_tree(tree: &gdsyntax::SyntaxTree) -> FileAnalysis {
             function_name: shape.name,
             start_line: shape.start_line,
             end_line: shape.end_line,
-            line_count: shape.end_line - shape.start_line + 1,
+            line_count: shape.code_lines,
             branch_count: shape.branch_count,
             cyclomatic_estimate: 1 + shape.branch_count,
             max_nesting_depth: shape.max_nesting_depth,
             parameter_count: shape.parameter_count,
+            spots: shape.spots,
         })
         .collect();
     FileAnalysis { functions }
@@ -428,6 +487,50 @@ class Inner:
     }
 
     #[test]
+    fn finds_where_a_function_branches_and_nests() {
+        let analysis = analyze_file(
+            "sample.gd",
+            r#"
+func act(kind, a, b, c):
+    if a and b and c:
+        pass
+    for item in items:
+        if item.ready:
+            match kind:
+                1:
+                    pass
+                2:
+                    pass
+                3:
+                    pass
+    if kind == 1:
+        pass
+    elif kind == 2:
+        pass
+    elif kind == 3:
+        pass
+"#,
+        );
+        let spots = &function(&analysis, "act").spots;
+        let branching: Vec<_> = spots
+            .branching
+            .iter()
+            .map(|spot| (spot.line, spot.kind, spot.count))
+            .collect();
+        assert_eq!(
+            branching,
+            [(3, "condition", 2), (7, "match", 3), (14, "if", 3)]
+        );
+        assert_eq!(spots.deepest, Some((9, vec!["for", "if", "match"])));
+        let blocks: Vec<_> = spots
+            .blocks
+            .iter()
+            .map(|b| (b.kind, b.start, b.end))
+            .collect();
+        assert_eq!(blocks, [("if", 3, 4), ("for", 5, 13), ("if", 14, 19)]);
+    }
+
+    #[test]
     fn measures_property_accessors_but_does_not_count_them_as_methods() {
         let analysis = analyze_file(
             "sample.gd",
@@ -449,7 +552,9 @@ func heal():
         assert_eq!((setter.start_line, setter.end_line), (3, 6));
         assert_eq!(setter.branch_count, 1);
         assert_eq!(setter.parameter_count, 1);
-        assert_eq!(function(&analysis, "hp.get").line_count, 2);
+        // Lines of code in the body, as gdtidy counts them.
+        assert_eq!(setter.line_count, 3);
+        assert_eq!(function(&analysis, "hp.get").line_count, 1);
         // The accessor's `if` does not leak into a neighbouring function.
         assert_eq!(function(&analysis, "heal").branch_count, 0);
         assert_eq!(analysis.method_count(), 1);
@@ -502,6 +607,7 @@ func heal():
                 max_nesting_depth: 2,
                 parameter_count: 2,
                 hotspot_score: 21,
+                spots: Default::default(),
             },
             FunctionMetric {
                 file: "a.gd".to_string(),
@@ -514,6 +620,7 @@ func heal():
                 max_nesting_depth: 3,
                 parameter_count: 1,
                 hotspot_score: 28,
+                spots: Default::default(),
             },
         ];
 

@@ -1,5 +1,5 @@
 mod blame;
-mod exec;
+pub(crate) mod exec;
 mod hotspot;
 mod log_walk;
 pub mod risk;

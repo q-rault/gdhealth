@@ -1,5 +1,8 @@
+pub mod advice;
 pub mod analysis;
+pub mod churn;
 pub mod cli;
+pub mod compare;
 pub mod config;
 pub mod defect_validation;
 pub mod discovery;
@@ -89,6 +92,7 @@ where
                     &artifacts.policy.findings,
                     artifacts.health.cross_group_dependencies.len(),
                     &artifacts.git,
+                    artifacts.health.compared_with.as_deref(),
                 )
             }
         },

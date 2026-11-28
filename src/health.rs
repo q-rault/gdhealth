@@ -50,6 +50,9 @@ pub fn build_health_artifacts(
         )
     });
     policy_findings.extend(split_file_findings);
+    let compared_with = crate::compare::compare(options, &mut policy_findings, |options| {
+        Ok(build_health_artifacts(config, options)?.policy.findings)
+    })?;
 
     let git_report = if config.git.enabled && !options.no_git {
         isolate("git-intelligence", || {
@@ -60,6 +63,8 @@ pub fn build_health_artifacts(
             "git intelligence disabled (--no-git or [git] enabled = false)".to_string(),
         )
     };
+
+    crate::churn::prioritize(&mut policy_findings, &git_report);
 
     let policy = PolicyReport {
         metadata: OutputMetadata::default(),
@@ -114,6 +119,7 @@ pub fn build_health_artifacts(
         repo_bus_factor: git_report.repo_bus_factor,
         top_churn_files,
         top_co_changes,
+        compared_with,
     };
 
     Ok(HealthArtifacts {
@@ -181,6 +187,7 @@ pub fn emit_report_bundle(bundle_dir: &Path, artifacts: &HealthArtifacts) -> Res
         &artifacts.policy.findings,
         cross_group_dep_count,
         &artifacts.git,
+        artifacts.health.compared_with.as_deref(),
     )?;
 
     Ok(())

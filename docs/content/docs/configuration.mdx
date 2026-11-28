@@ -69,6 +69,8 @@ Complexity thresholds that drive policy findings. Each metric has a `_warn` and 
 
 The `warn` threshold must be ≤ the `critical` threshold or config validation fails.
 
+Each limit is the most allowed, as in gdtidy and most linters: with `function_lines_warn = 40`, a function of 40 lines passes and one of 41 is flagged. A function's length counts the lines of its body that hold code, leaving out blank and comment lines, as gdtidy's `max-function-lines` does.
+
 | Field | Type | Default |
 |---|---|---|
 | `file_lines_warn` | int | 500 |
@@ -77,8 +79,8 @@ The `warn` threshold must be ≤ the `critical` threshold or config validation f
 | `function_lines_critical` | int | 80 |
 | `cyclomatic_warn` | int | 10 |
 | `cyclomatic_critical` | int | 15 |
-| `nesting_warn` | int | 4 |
-| `nesting_critical` | int | 6 |
+| `nesting_warn` | int | 3 |
+| `nesting_critical` | int | 4 |
 | `parameters_warn` | int | 5 |
 
 `parameters_warn` has no `_critical` counterpart — parameter count findings are always `warning`.

@@ -29,13 +29,22 @@ pub struct ProjectFile {
     pub line_count: usize,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum DependencyKind {
     Extends,
     Preload,
     Load,
     ConstPreload,
+    /// A path named in a string, used no way the source tells.
     UnknownScriptReference,
+    /// Another script's `class_name`, used by name.
+    ClassName,
+    /// An autoload used by name.
+    Autoload,
+    /// A script of a scene or resource the script uses.
+    Scene,
+    /// A script of a folder the script loads from.
+    Folder,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -73,6 +82,40 @@ pub struct FunctionMetric {
     pub max_nesting_depth: usize,
     pub parameter_count: usize,
     pub hotspot_score: usize,
+    /// Where its measures come from, for the advice on findings.
+    #[serde(skip)]
+    pub spots: Spots,
+}
+
+/// Where in a function its measures come from.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Spots {
+    /// The places with several branches: matches, `if`/`elif` chains, and
+    /// conditions with several `and`/`or`.
+    pub branching: Vec<Branching>,
+    /// The deepest block: the line it starts on, and the blocks it is in,
+    /// outermost first (`for`, `if`, `match`...).
+    pub deepest: Option<(usize, Vec<&'static str>)>,
+    /// The statements of the body that hold a block (`if`, `for`, `while`,
+    /// `match`), with their first and last line: what could become a
+    /// function of its own.
+    pub blocks: Vec<Block>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Branching {
+    pub line: usize,
+    /// `match`, `if` (an `if` with its `elif`s) or `condition`.
+    pub kind: &'static str,
+    /// Its branches, or the `and`/`or` of a condition.
+    pub count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Block {
+    pub kind: &'static str,
+    pub start: usize,
+    pub end: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -145,8 +188,11 @@ pub struct UnresolvedSignalReference {
 pub struct ClonePair {
     pub file_a: String,
     pub start_line_a: usize,
+    pub end_line_a: usize,
     pub file_b: String,
     pub start_line_b: usize,
+    pub end_line_b: usize,
+    /// How many tokens the copy has.
     pub token_count: usize,
 }
 
@@ -231,7 +277,7 @@ pub struct EntityMetric {
     pub louvain_modularity: usize,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct PolicyFinding {
     pub rule_id: String,
     pub severity: String,
@@ -245,6 +291,59 @@ pub struct PolicyFinding {
     /// change.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suggested_fix: Option<RefactorSuggestion>,
+    /// The function a function-level finding is about.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub function: Option<String>,
+    /// What was measured, for a threshold finding: lines, complexity,
+    /// nesting depth or parameters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<usize>,
+    /// With `--compare REV`: whether the finding is new since REV, worse
+    /// than it was there, or as it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub change: Option<FindingChange>,
+    /// With git history: how often the file changed lately, which orders
+    /// findings (see `crate::churn`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub churn: Option<FindingChurn>,
+    /// What to do about it, where it applies: plain sentences, each with the
+    /// line it is about when there is one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hints: Vec<Hint>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Hint {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
+    pub text: String,
+}
+
+/// How a finding compares with the same finding at the compared revision.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FindingChange {
+    /// Not found at the compared revision.
+    New,
+    /// Found there with a lower value or severity.
+    Worse,
+    /// Found there, as bad or worse.
+    Existing,
+}
+
+/// How often the file of a finding changed in the git window.
+#[derive(Debug, Clone, Serialize)]
+pub struct FindingChurn {
+    /// Commits touching the file in the last 90 days.
+    pub commits_90d: usize,
+    /// Where the file ranks by recent change, 0 (least) to 1 (most).
+    pub percentile: f64,
+    /// Among the files that change most (top quarter, with a few commits
+    /// lately): debt there costs the most.
+    pub hotspot: bool,
+    /// Not changed in the 90 days before the last commit: debt there costs
+    /// little until someone works on it.
+    pub cold: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -294,6 +393,9 @@ pub struct HealthReport {
     pub repo_bus_factor: usize,
     pub top_churn_files: Vec<GitFileStats>,
     pub top_co_changes: Vec<CoChangePair>,
+    /// With `--compare`: the commit the findings were compared with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compared_with: Option<String>,
 }
 
 // ── Git intelligence (available but not yet a stable API surface, same

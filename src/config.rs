@@ -420,11 +420,11 @@ fn critical_cyclomatic() -> usize {
 }
 
 fn warn_nesting() -> usize {
-    4
+    3
 }
 
 fn critical_nesting() -> usize {
-    6
+    4
 }
 
 fn warn_parameters() -> usize {
