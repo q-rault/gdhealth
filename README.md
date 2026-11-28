@@ -20,7 +20,7 @@ New to code-health terminology? Read the [Understanding Code Health guide](docs/
 cargo install gdhealth
 ```
 
-Requires Rust 1.96+. Prebuilt binaries are attached to each [GitHub release](https://github.com/q-rault/gdhealth/releases).
+Requires Rust 1.96+. Or install [gdsuite](https://q-rault.github.io/gdsuite/), which includes gdhealth.
 
 ## Quickstart
 
