@@ -53,10 +53,11 @@ For a visual overview of the dependency graph:
 gdhealth graph --root . --format emerge-html
 ```
 
-Open `reports/code-health/browser/emerge.html` in a browser. It has two tabs:
+Open `reports/code-health/browser/emerge.html` in a browser. It has three tabs:
 
-- **Priorities**: the findings by script, in the order to work on them: critical first, then what is new or worse (with `--compare`), then the scripts that change most. A script opens to its findings, one line per function, its functions measured against the limits, the code it shares with other scripts, and the scripts it uses and is used by. Filters keep new findings only, or hide scripts nobody changed in 90 days.
-- **Structure**: which script uses which, grouped by folder, with the scripts of a cycle ringed in red. Clicking a script shows what it uses and what uses it, and how.
+- **What to fix**: a few places to start, then the findings by script, in the order to work on them: critical first, then what is new or worse (with `--compare`), then the scripts that change most. A script opens to its findings, one line per function, its functions measured against the limits, the code it shares with other scripts, and the scripts it uses and is used by. Filters keep new findings only, or hide scripts nobody changed in 90 days.
+- **How scripts connect**: which script uses which, grouped by folder, with the scripts of a cycle ringed in red. Clicking a script shows what it uses and what uses it, and how.
+- **Guide**: what each kind of finding means, and how to fix it.
 
 The page is one file with no outside resources, so it can be kept as a CI artifact.
 

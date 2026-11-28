@@ -65,7 +65,7 @@ If no groups are defined, all files are ungrouped and no forbidden dependency ru
 
 ## `[thresholds]`
 
-Complexity thresholds that drive policy findings. Each metric has a `_warn` and `_critical` pair — findings below warn are ignored, findings between warn and critical get severity `warning`, findings at or above critical get severity `critical`.
+Complexity thresholds that drive policy findings. Each metric has a `_warn` and `_critical` pair: a value up to `_warn` passes, a value above `_warn` is a `warning`, and a value above `_critical` is `critical`.
 
 The `warn` threshold must be ≤ the `critical` threshold or config validation fails.
 
