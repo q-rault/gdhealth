@@ -494,12 +494,7 @@ fn extend_policy_findings(lines: &mut Vec<String>, findings: &[PolicyFinding]) {
     }
 
     lines.push("policy findings:".to_string());
-    lines.extend(
-        findings
-            .iter()
-            .take(20)
-            .map(finding_line),
-    );
+    lines.extend(findings.iter().take(20).map(finding_line));
 }
 
 /// `- [warning] rule: message`, with `(new)` or `(worse)` when compared with

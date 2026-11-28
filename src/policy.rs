@@ -271,10 +271,7 @@ fn evaluate_function_thresholds(
     findings
 }
 
-fn evaluate_cycles(
-    allow_cycles: &[String],
-    graph: &GraphReport,
-) -> Result<Vec<PolicyFinding>> {
+fn evaluate_cycles(allow_cycles: &[String], graph: &GraphReport) -> Result<Vec<PolicyFinding>> {
     let allowlist = compile_allowlist(allow_cycles)?;
     let mut findings = Vec::new();
 

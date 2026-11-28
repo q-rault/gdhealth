@@ -118,7 +118,6 @@ pub struct Block {
     pub end: usize,
 }
 
-
 #[derive(Debug, Clone, Serialize)]
 pub struct FileMetric {
     pub file: String,

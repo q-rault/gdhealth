@@ -149,14 +149,23 @@ fn collect_clone_pairs(
                 let entry = accepted_ranges.entry((fa, fb)).or_default();
                 let already_covered = entry.iter().any(|&(existing_a, existing_b, length)| {
                     // On the same diagonal and inside an accepted copy.
-                    sa >= existing_a && sa < existing_a + length && sb + existing_a == existing_b + sa
+                    sa >= existing_a
+                        && sa < existing_a + length
+                        && sb + existing_a == existing_b + sa
                 });
                 if already_covered {
                     continue;
                 }
                 // The window is where a copy was found: grow it both ways
                 // to the whole copy, so that its size is the copy's.
-                let (sa, sb, length) = grow(&files_tokens[fa], &files_tokens[fb], fa == fb, sa, sb, window);
+                let (sa, sb, length) = grow(
+                    &files_tokens[fa],
+                    &files_tokens[fb],
+                    fa == fb,
+                    sa,
+                    sb,
+                    window,
+                );
                 entry.push((sa, sb, length));
 
                 clones.push(ClonePair {

@@ -1482,10 +1482,12 @@ mod tests {
         assert!(json.contains("\"policy_summary\""));
         assert!(json.contains("\"top_functions\""));
         assert!(json.contains("\"signal_flow\""));
-        let no_git = <crate::model::GitIntelligenceReport as crate::isolate::Diagnosable>::unavailable(
-            "none".to_string(),
-        );
-        let page = crate::output::page::build("fix</script>ture", &graph, &metrics, &[], &no_git, None);
+        let no_git =
+            <crate::model::GitIntelligenceReport as crate::isolate::Diagnosable>::unavailable(
+                "none".to_string(),
+            );
+        let page =
+            crate::output::page::build("fix</script>ture", &graph, &metrics, &[], &no_git, None);
         let html = crate::output::page::render(&page).expect("render page");
         assert!(html.contains(">What to fix</button>"));
         assert!(html.contains("<title>fix&lt;/script&gt;ture · code health</title>"));

@@ -181,7 +181,9 @@ pub fn build(
                 functions: functions.remove(file.path.as_str()).unwrap_or_default(),
                 uses: uses.remove(file.path.as_str()).unwrap_or_default(),
                 used_by: used_by.remove(file.path.as_str()).unwrap_or_default(),
-                commits_90d: git.available.then(|| stats.map_or(0, |s| s.commit_count_90d)),
+                commits_90d: git
+                    .available
+                    .then(|| stats.map_or(0, |s| s.commit_count_90d)),
                 hotspot: stats.is_some_and(|s| s.is_churn_hotspot),
                 in_cycle: in_cycle.contains(file.path.as_str()),
                 path: file.path.clone(),
@@ -223,7 +225,10 @@ pub fn build(
         warning: count("warning"),
         info: count("info"),
         new: findings.iter().filter(|f| f.change == Some("new")).count(),
-        worse: findings.iter().filter(|f| f.change == Some("worse")).count(),
+        worse: findings
+            .iter()
+            .filter(|f| f.change == Some("worse"))
+            .count(),
         duplicate_lines: duplicates
             .iter()
             .map(|d| d.a_lines.1 + 1 - d.a_lines.0)

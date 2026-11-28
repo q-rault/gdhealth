@@ -522,7 +522,11 @@ func act(kind, a, b, c):
             [(3, "condition", 2), (7, "match", 3), (14, "if", 3)]
         );
         assert_eq!(spots.deepest, Some((9, vec!["for", "if", "match"])));
-        let blocks: Vec<_> = spots.blocks.iter().map(|b| (b.kind, b.start, b.end)).collect();
+        let blocks: Vec<_> = spots
+            .blocks
+            .iter()
+            .map(|b| (b.kind, b.start, b.end))
+            .collect();
         assert_eq!(blocks, [("if", 3, 4), ("for", 5, 13), ("if", 14, 19)]);
     }
 

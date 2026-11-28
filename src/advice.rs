@@ -56,7 +56,11 @@ pub fn length(function: &FunctionMetric) -> Vec<Hint> {
         let size = block.end + 1 - block.start;
         size >= 8 && size * 4 <= span * 3
     });
-    blocks.sort_by(|a, b| (b.end - b.start).cmp(&(a.end - a.start)).then(a.start.cmp(&b.start)));
+    blocks.sort_by(|a, b| {
+        (b.end - b.start)
+            .cmp(&(a.end - a.start))
+            .then(a.start.cmp(&b.start))
+    });
     let mut hints: Vec<Hint> = blocks
         .iter()
         .take(MOST)
@@ -152,14 +156,34 @@ mod tests {
     fn hints_name_the_biggest_places_first() {
         let f = function(Spots {
             branching: vec![
-                Branching { line: 12, kind: "if", count: 3 },
-                Branching { line: 20, kind: "match", count: 9 },
-                Branching { line: 30, kind: "condition", count: 2 },
+                Branching {
+                    line: 12,
+                    kind: "if",
+                    count: 3,
+                },
+                Branching {
+                    line: 20,
+                    kind: "match",
+                    count: 9,
+                },
+                Branching {
+                    line: 30,
+                    kind: "condition",
+                    count: 2,
+                },
             ],
             deepest: Some((44, vec!["for", "if", "match"])),
             blocks: vec![
-                Block { kind: "for", start: 20, end: 40 },
-                Block { kind: "if", start: 42, end: 45 },
+                Block {
+                    kind: "for",
+                    start: 20,
+                    end: 40,
+                },
+                Block {
+                    kind: "if",
+                    start: 42,
+                    end: 45,
+                },
             ],
         });
         let complexity = complexity(&f);
@@ -169,15 +193,27 @@ mod tests {
         assert!(complexity[1].text.starts_with("An if with 2 elif."));
         let length = length(&f);
         assert_eq!(length.len(), 1, "a 4-line block is no function of its own");
-        assert!(length[0].text.starts_with("Lines 20–40: this for block is 21 lines."));
-        assert!(nesting(&f)[0].text.starts_with("3 blocks deep here (for › if › match)."));
+        assert!(
+            length[0]
+                .text
+                .starts_with("Lines 20–40: this for block is 21 lines.")
+        );
+        assert!(
+            nesting(&f)[0]
+                .text
+                .starts_with("3 blocks deep here (for › if › match).")
+        );
         assert!(nesting(&f)[0].text.contains("the inner match"));
     }
 
     #[test]
     fn without_a_place_the_hint_is_general() {
         let f = function(Spots::default());
-        assert!(complexity(&f)[0].text.starts_with("Its branches are spread"));
+        assert!(
+            complexity(&f)[0]
+                .text
+                .starts_with("Its branches are spread")
+        );
         assert!(length(&f)[0].text.starts_with("Its lines run"));
         assert!(nesting(&f).is_empty());
     }

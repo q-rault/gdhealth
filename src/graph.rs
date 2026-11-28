@@ -365,7 +365,11 @@ mod tests {
             kind: DependencyKind::Extends,
             line: 1,
         };
-        let edges = vec![edge("a.gd", "b.gd"), edge("b.gd", "a.gd"), edge("a.gd", "a.gd")];
+        let edges = vec![
+            edge("a.gd", "b.gd"),
+            edge("b.gd", "a.gd"),
+            edge("a.gd", "a.gd"),
+        ];
 
         let cycles = find_cycles(&files, &edges);
         assert_eq!(cycles, vec![vec!["a.gd".to_string(), "b.gd".to_string()]]);
@@ -373,8 +377,7 @@ mod tests {
 
     #[test]
     fn reads_names_autoloads_and_the_scripts_of_scenes() {
-        let root =
-            std::env::temp_dir().join(format!("gdhealth-graph-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gdhealth-graph-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for (path, text) in [
             ("project.godot", "[autoload]\n\nClock=\"*res://clock.gd\"\n"),
@@ -429,7 +432,10 @@ mod tests {
             ]
         );
         // hud.gd → player.gd → hud.gd, through a type and a scene.
-        assert_eq!(graph.cycles, vec![vec!["hud.gd".to_string(), "player.gd".to_string()]]);
+        assert_eq!(
+            graph.cycles,
+            vec![vec!["hud.gd".to_string(), "player.gd".to_string()]]
+        );
         std::fs::remove_dir_all(&root).ok();
     }
 }
