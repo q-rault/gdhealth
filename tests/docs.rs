@@ -63,7 +63,10 @@ fn every_option_is_in_the_cli_reference() {
     let mut missing = Vec::new();
     let mut checked = 0;
     for (command, help) in &commands {
-        for option in long_options(help).into_iter().filter(|option| option != "config") {
+        for option in long_options(help)
+            .into_iter()
+            .filter(|option| option != "config")
+        {
             checked += 1;
             if !docs.contains(&format!("--{option}")) {
                 missing.push(format!("{command} --{option}"));
