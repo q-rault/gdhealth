@@ -2,7 +2,7 @@
 # It bumps every version-bearing file (scripts/release.py bump) and Cargo.lock,
 # runs the tests, commits `release: v<version>` to main, pushes the tag, then
 # starts Publish release (release.yml) on that tag (crates.io, archives,
-# GitHub release) and docs.yml. A tag pushed with the default token starts no
+# GitHub release). A tag pushed with the default token starts no
 # workflow, hence the explicit `gh workflow run`. See PUBLISHING.md for how
 # the version is picked.
 name: Cut release
@@ -139,14 +139,13 @@ jobs:
           # Atomic: if main moved since the checkout, neither the commit nor the tag lands.
           git push --atomic origin HEAD:refs/heads/main "refs/tags/v${VERSION}"
 
-      - name: Start the release and docs workflows
+      - name: Start the release workflow
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh workflow run release.yml --ref "v${VERSION}"
-          gh workflow run docs.yml --ref main
           echo "Started [Publish release](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml) for v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Dry run summary

@@ -3,31 +3,21 @@ title: Configuration
 description: All gdhealth settings, in gdsuite.toml or gdhealth.toml — sections, fields, types, and defaults.
 ---
 
-gdhealth reads its configuration from the folder it runs in (or from the path given by `--config`):
+Code health settings go in the `[health]` section of `gdsuite.toml`. Each
+section below is a part of it: `[thresholds]` is `[health.thresholds]`,
+`[groups]` is `[health.groups]`, and so on. Without any, the defaults below
+apply.
 
-1. the `[health]` section of `gdsuite.toml`, for a project that uses [gdsuite](https://github.com/q-rault/gdsuite) and keeps every tool's settings in one file;
-2. otherwise `gdhealth.toml`.
+The most common changes:
 
-If neither is found, built-in defaults are used — you can run gdhealth without any config file.
-
-The sections below are the same in both files: `[groups]` in `gdhealth.toml` is `[health.groups]` in `gdsuite.toml`, `[thresholds]` is `[health.thresholds]`, and so on.
-
-**Keep gdhealth's settings in one file.** When `gdsuite.toml` has a `[health]` section, a `gdhealth.toml` next to it is ignored, with a warning: the two files are not merged.
+- **A limit is too strict for your team**: raise it in [`[health.thresholds]`](#thresholds).
+- **Generated or vendored scripts show up**: leave them out with [`[health.discovery] exclude`](#discovery).
+- **A dependency loop is on purpose**: list its scripts in [`allow_cycles`](#allow_cycles).
 
 ## Full example
 
 ```toml file="tests/docs/gdhealth.example.toml" region="full-config"
 ```
-
----
-
-## `[project]`
-
-Optional. Rarely needed since `--root` overrides this at runtime.
-
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `root` | string | `"."` | Project root path. Overridden by `--root` flag. |
 
 ---
 
@@ -85,6 +75,12 @@ Each limit is the most allowed, as in gdtidy and most linters: with `function_li
 
 `parameters_warn` has no `_critical` counterpart — parameter count findings are always `warning`.
 
+GDSuite leaves out the findings of `file_lines_*` and `parameters_warn`: the
+length of a file and a function's parameters are lint's to report
+([`max-file-lines`](/reference/lint-rules#max-file-lines),
+[`function-arguments-number`](/reference/lint-rules#function-arguments-number)),
+so change those in `[lint]` instead.
+
 ---
 
 ## `[policy]`
@@ -125,8 +121,7 @@ Multiple rules are allowed. Each is independent — all matching rules fire for 
 
 Controls the git-derived signals (churn hotspots, ownership, co-change, change entropy,
 prior-defect history) computed by `gdhealth health`, `gdhealth risk`, and `gdhealth validate-defects`.
-Shells out to the system `git` binary — no `git2`/libgit2 dependency. Experimental (see
-[Schema Reference](/docs/schema-reference)).
+Shells out to the system `git` binary — no `git2`/libgit2 dependency. Experimental.
 
 | Field | Type | Default | Description |
 |---|---|---|---|

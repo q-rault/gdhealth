@@ -1,0 +1,60 @@
+---
+title: CLI Reference
+description: All gdhealth subcommands, flags, output formats, and exit codes.
+---
+
+`gdsuite health` runs gdhealth's `health` command, which writes the full
+report. Arguments after `--` replace it, so start them with `health`:
+`gdsuite health -- health --compare main`. To fail `gdsuite check` on
+findings, set [`health_fail_on`](/code-health#fail-the-check-on-findings) rather than
+`--fail-on`.
+### `gdhealth health`
+
+Bundle a full health report. This is the recommended command for most users and CI.
+
+```sh
+gdhealth health --root <path> [--fail-on critical|warning|info]
+```
+
+When `--output` is **not** set, writes the full bundle to `<root>/reports/code-health/`:
+
+```
+reports/code-health/
+├── graph.json
+├── graph.dot
+├── metrics.json
+├── policy.json
+├── health.json
+├── summary.txt
+└── browser/emerge.html
+```
+
+When `--output <file>` is set, writes a single file in `--format json|text` instead.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--root <path>` | `.` | Project root to analyze |
+| `--format <fmt>` | `text` | `json` or `text` — only used when `--output` is set |
+| `--output <file>` | bundle | Write single file instead of the bundle |
+| `--fail-on <sev>` | off | Exit 1 if any finding is at or above this severity |
+| `--compare <rev>` | off | Mark each finding `new`, `worse` or `existing` against the project where this branch left `<rev>`; with `--fail-on`, only new and worse findings count. See [Fail the check on findings](/code-health#fail-the-check-on-findings) |
+| `--no-git` | off | Skip git-derived signals even if `[git] enabled = true` |
+| `--include-tests` | off | Also measure the files of the `test` group |
+
+`health.json` additionally carries `git_available`, `repo_bus_factor`, `top_churn_files`, and
+`top_co_changes`. `metrics.json` carries `duplication` (clone pairs) and cycle/split-file policy
+findings may carry a `suggested_fix`. See [Health metrics](/docs/interpreting-reports).
+
+With git history, findings of the same severity come busiest file first: a long function in a file
+that changes every week costs more than one in a file nobody touched for months. Churn never changes
+a finding's severity, so a finding neither turns critical nor passes as time goes by.
+
+---
+
+## `--fail-on` severity levels
+
+| Value | Triggers on |
+|---|---|
+| `info` | Any finding (info, warning, or critical) |
+| `warning` | Warning or critical findings |
+| `critical` | Critical findings only |

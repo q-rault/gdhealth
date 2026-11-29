@@ -29,8 +29,8 @@ server   = ["server/**"]
 test     = ["test/**"]
 
 # ── Thresholds ───────────────────────────────────────────────────────────────
-# Findings below warn are ignored. Findings between warn and critical get
-# severity "warning". Findings at or above critical get severity "critical".
+# These are the defaults. A value up to warn passes, a value above warn is a
+# "warning", and a value above critical is "critical".
 [thresholds]
 file_lines_warn     = 500
 file_lines_critical = 1000
@@ -41,8 +41,8 @@ function_lines_critical = 80
 cyclomatic_warn     = 10
 cyclomatic_critical = 15
 
-nesting_warn     = 4
-nesting_critical = 6
+nesting_warn     = 3
+nesting_critical = 4
 
 # parameters_warn has no critical counterpart
 parameters_warn = 5
