@@ -4,7 +4,7 @@
 
 ## Why use it
 
-New to code-health terminology? Read the [Understanding Code Health guide](docs/content/docs/understanding-code-health.mdx).
+New to code-health terminology? Read [Code health](https://q-rault.github.io/gdsuite/code-health) in GDSuite's docs.
 
 - Surface dependency cycles and architecture violations before they compound
 - Identify the highest-complexity files and functions as refactor targets
@@ -126,11 +126,11 @@ rather than a misleading number on small or young repositories.
 
 ## Current limits (new features)
 
-See [Understanding Code Health](docs/content/docs/understanding-code-health.mdx) for the practical limits of text-based static analysis and how to interpret scores.
+See [Health metrics](https://q-rault.github.io/gdsuite/reference/health-metrics) for the practical limits of text-based static analysis and how to interpret scores.
 
 The git intelligence layer, `risk`, `validate-defects`, duplicate-code detection, and the
 `suggested_fix` field on cycle/split-file findings are new and still settling — treat their exact
-fields as informational rather than a stable API surface (see [schema reference](docs/content/docs/schema-reference.mdx)).
+fields as informational rather than a stable API surface.
 In particular: `gdhealth risk` is a repository-relative heuristic (see above), and Split File's
 community-detection heuristic is intentionally conservative — it currently emits no suggestion on
 codebases where the reused Louvain-style optimizer fragments a file into many small communities
@@ -168,7 +168,7 @@ All behavior is driven by `gdhealth.toml`, or by the `[health]` section of `gdsu
 
 Keep gdhealth's settings in one file. When `gdsuite.toml` has a `[health]` section, a `gdhealth.toml` next to it is ignored, with a warning; the two are not merged.
 
-See the [full configuration reference](docs/content/docs/configuration.mdx) for all options.
+See [Health settings](https://q-rault.github.io/gdsuite/reference/health-settings) for all options.
 
 ## How it fits into gdsuite
 

@@ -39,16 +39,8 @@ def cargo_version() -> str:
 def check_version_sync() -> None:
     expected = cargo_version()
     checks = [
-        ("docs/package.json", r'"version"\s*:\s*"([^"]+)"'),
-        ("docs/package-lock.json", r'"version"\s*:\s*"([^"]+)"'),
-        (
-            "docs/package-lock.json#root",
-            r'""\s*:\s*\{\s*"name"\s*:\s*"gdhealth-docs",\s*"version"\s*:\s*"([^"]+)"',
-        ),
         ("tests/docs/example_output/health-snippet.json", r'"tool_version"\s*:\s*"([^"]+)"'),
         ("tests/docs/example_output/godot-open-rpg-health.json", r'"tool_version"\s*:\s*"([^"]+)"'),
-        ("docs/content/docs/showcase.mdx", r'"tool_version":\s*"([^"]+)"'),
-        ("docs/content/docs/schema-reference.mdx", r'"tool_version":\s*"([^"]+)"'),
     ]
 
     mismatches = []
@@ -68,18 +60,8 @@ def bump(version: str) -> None:
     check_release_version(version)
     print(f"bumping to {version}")
     replace("Cargo.toml", r'^(version\s*=\s*)"[^"]+"', f'\\g<1>"{version}"')
-    replace("docs/package.json", r'("version"\s*:\s*)"[^"]+"', f'\\g<1>"{version}"')
-    replace("docs/package-lock.json", r'("version"\s*:\s*)"[^"]+"', f'\\g<1>"{version}"')
-    replace(
-        "docs/package-lock.json",
-        r'(""\s*:\s*\{\s*"name"\s*:\s*"gdhealth-docs",\s*"version"\s*:\s*)"[^"]+"',
-        f'\\g<1>"{version}"',
-        flags=re.MULTILINE | re.DOTALL,
-    )
     replace("tests/docs/example_output/health-snippet.json", r'("tool_version"\s*:\s*)"[^"]+"', f'\\g<1>"{version}"')
     replace("tests/docs/example_output/godot-open-rpg-health.json", r'("tool_version"\s*:\s*)"[^"]+"', f'\\g<1>"{version}"')
-    replace("docs/content/docs/showcase.mdx", r'("tool_version":\s*)"[^"]+"', f'\\g<1>"{version}"', count=2)
-    replace("docs/content/docs/schema-reference.mdx", r'("tool_version":\s*)"[^"]+"', f'\\g<1>"{version}"')
 
 
 PRE_KINDS = ("alpha", "beta", "rc")

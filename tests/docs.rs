@@ -54,27 +54,26 @@ fn long_options(help: &str) -> Vec<String> {
 
 #[test]
 fn every_option_is_in_the_cli_reference() {
-    let docs = read("docs/content/docs/cli-reference.mdx");
+    let docs = read("docs/cli-reference.mdx");
     let top = gdhealth_help(&[]);
-    let mut commands = vec![(String::from("gdhealth"), top.clone())];
-    for command in subcommands(&top) {
-        let help = gdhealth_help(&[&command]);
-        commands.push((format!("gdhealth {command}"), help));
-    }
+    // The page is GDSuite's, which runs only `health`, from the project's
+    // folder, where gdhealth finds the settings itself (`--config`).
+    assert!(subcommands(&top).iter().any(|command| command == "health"));
+    let commands = [(String::from("gdhealth health"), gdhealth_help(&["health"]))];
     let mut missing = Vec::new();
     let mut checked = 0;
     for (command, help) in &commands {
-        for option in long_options(help) {
+        for option in long_options(help).into_iter().filter(|option| option != "config") {
             checked += 1;
             if !docs.contains(&format!("--{option}")) {
                 missing.push(format!("{command} --{option}"));
             }
         }
     }
-    assert!(checked >= 10, "found only {checked} options in the help");
+    assert!(checked >= 5, "found only {checked} options in the help");
     assert!(
         missing.is_empty(),
-        "docs/content/docs/cli-reference.mdx does not mention: {}",
+        "docs/cli-reference.mdx does not mention: {}",
         missing.join(", ")
     );
 }
@@ -99,7 +98,7 @@ fn setting_keys() -> Vec<String> {
 
 #[test]
 fn every_setting_is_documented() {
-    let docs = read("docs/content/docs/configuration.mdx");
+    let docs = read("docs/configuration.mdx");
     let keys = setting_keys();
     assert!(keys.len() >= 25, "found only {keys:?} in src/config.rs");
     let shown = |key: &str| {
@@ -113,16 +112,20 @@ fn every_setting_is_documented() {
         }) || docs.contains(&format!("`{key}`"))
             || docs.contains(&format!("`[{key}]`"))
     };
-    let missing: Vec<&String> = keys.iter().filter(|key| !shown(key)).collect();
+    // GDSuite sets the project's root itself.
+    let missing: Vec<&String> = keys
+        .iter()
+        .filter(|key| !["project", "root"].contains(&key.as_str()) && !shown(key))
+        .collect();
     assert!(
         missing.is_empty(),
-        "docs/content/docs/configuration.mdx does not show these settings: {missing:?}"
+        "docs/configuration.mdx does not show these settings: {missing:?}"
     );
 }
 
 #[test]
 fn every_policy_finding_is_documented() {
-    let docs = read("docs/content/docs/interpreting-reports.mdx");
+    let docs = read("docs/interpreting-reports.mdx");
     let policy = read("src/policy.rs");
     // Leave out the tests module, whose findings are made up.
     let code = policy.split("#[cfg(test)]").next().unwrap();
@@ -132,7 +135,11 @@ fn every_policy_finding_is_documented() {
         .filter_map(|rest| rest.split('"').next())
         .collect();
     assert!(rules.len() >= 7, "found only {rules:?} in src/policy.rs");
-    for rule in rules {
+    // GDSuite leaves these to lint (max-file-lines, function-arguments-number).
+    for rule in rules
+        .into_iter()
+        .filter(|rule| !["file_lines_threshold", "parameters_threshold"].contains(rule))
+    {
         assert!(
             docs.contains(&format!("| `{rule}` |")),
             "the rules table of interpreting-reports.mdx has no row for `{rule}`"

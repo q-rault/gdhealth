@@ -5,7 +5,7 @@ description: What each metric and finding means, and when to act on it.
 
 ## summary.txt
 
-For concepts, examples, action guidance, and limitations, start with [Understanding Code Health](/docs/understanding-code-health). This page is the concise metric reference.
+What code health is for, and what to do with it, is on [Code health](/code-health). This page is the metric reference.
 
 The text summary is the fastest way to get a health overview:
 
@@ -61,13 +61,14 @@ McCabe's count: one plus one per decision. Decisions are `if`, `elif`, `while`, 
 
 The deepest level of nested `if`/`elif`/`else`, `for`, `while` and `match` blocks inside a function, one-line blocks such as `if x: return` included. A lambda adds no level. Deep nesting makes control flow hard to follow and is a leading indicator of code that needs decomposition.
 
-### Weighted sum complexity (ws_complexity)
+<details>
+<summary>Two more metrics, in <code>metrics.json</code> only</summary>
 
-A file-level metric that sums `cyclomatic_estimate × (max_nesting_depth + 1)` across all functions. Used in the hotspot score calculation.
+**Weighted sum complexity (`ws_complexity`)**: a file-level metric that sums `cyclomatic_estimate × (max_nesting_depth + 1)` across all functions. Used in the hotspot score calculation.
 
-### TF-IDF
+**TF-IDF**: term frequency–inverse document frequency, computed over function names across the codebase. High TF-IDF means the file uses distinctive vocabulary — often utility files that are hard to share or reuse across contexts.
 
-Term frequency–inverse document frequency, computed over function names across the codebase. High TF-IDF means the file uses distinctive vocabulary — often utility files that are hard to share or reuse across contexts.
+</details>
 
 ---
 
@@ -119,15 +120,23 @@ Each finding has a `rule_id`, `severity`, `message`, `file`, and optionally `lin
 
 ### Rule IDs
 
-| `rule_id` | Triggered by |
-|---|---|
-| `forbidden_dependency` | A dependency edge crosses a boundary defined in `[[policy.forbidden_dependencies]]` |
-| `file_lines_threshold` | A file exceeds `file_lines_warn` or `file_lines_critical` |
-| `function_lines_threshold` | A function exceeds `function_lines_warn` or `function_lines_critical` |
-| `cyclomatic_threshold` | A function's complexity (1, plus each `if`, `elif`, loop, `match` branch, `and`, `or`: how many paths run through it) exceeds `cyclomatic_warn` or `cyclomatic_critical` |
-| `nesting_threshold` | A function's max nesting depth exceeds `nesting_warn` or `nesting_critical` |
-| `parameters_threshold` | A function has more than `parameters_warn` parameters (always `warning`) |
-| `cycle_detected` | A dependency cycle was found and not suppressed by `allow_cycles` |
+`gdsuite check`, the editor and the JSON report name each rule as in the first
+column; `summary.txt` and gdhealth's own files use the second.
+
+| Rule | In `summary.txt` | Triggered by | To change it or turn it off |
+|---|---|---|---|
+| `function-lines` | `function_lines_threshold` | A function has more lines of code than `function_lines_warn` (40) or `function_lines_critical` (80) | Raise the limits in [`[health.thresholds]`](/reference/health-settings#thresholds) |
+| `cyclomatic` | `cyclomatic_threshold` | A function's complexity (1, plus each `if`, `elif`, loop, `match` branch, `and`, `or`: how many paths run through it) exceeds `cyclomatic_warn` (10) or `cyclomatic_critical` (15) | Raise the limits in `[health.thresholds]` |
+| `nesting` | `nesting_threshold` | Blocks in a function are nested deeper than `nesting_warn` (3) or `nesting_critical` (4) | Raise the limits in `[health.thresholds]` |
+| `cycle-detected` | `cycle_detected` | Scripts depend on each other in a loop | List the scripts in [`[health.policy] allow_cycles`](/reference/health-settings#allow_cycles) |
+| `forbidden-dependency` | `forbidden_dependency` | A script uses one your team's rules forbid | Change or remove the rule in [`[[health.policy.forbidden_dependencies]]`](/reference/health-settings#policyforbidden_dependencies) |
+
+The length of a file and the parameters of a function are lint's to report, as
+[`max-file-lines`](/reference/lint-rules#max-file-lines) and
+[`function-arguments-number`](/reference/lint-rules#function-arguments-number):
+GDSuite leaves gdhealth's `file_lines_threshold` and `parameters_threshold` out.
+To leave some scripts out of code health altogether, such as generated code, use
+[`[health.discovery] exclude`](/reference/health-settings#discovery).
 
 ### When to act vs when to ignore
 
@@ -146,6 +155,7 @@ Each finding has a `rule_id`, `severity`, `message`, `file`, and optionally `lin
 **Suppress selectively:**
 - Use `allow_cycles` for intentional self-referencing patterns
 - Lower or raise thresholds in `[thresholds]` to match your team's standards
+- Leave generated or vendored scripts out with `[discovery] exclude`
 
 ---
 

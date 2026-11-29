@@ -15,7 +15,7 @@ Cut release commits the new version and pushes a `v<version>` tag, which starts 
 | version | an exact version instead, such as `1.3.0-rc.1` (overrides the two above) |
 | dry run | pick the version and run the tests, push nothing |
 
-It updates `Cargo.toml`, `Cargo.lock`, the docs package files and the `tool_version` in the example outputs and docs pages, runs the tests (only `cargo check` when main's CI already passed on that commit), commits `release: v<version>` to `main`, pushes the tag and starts Publish release and the docs deploy (`docs.yml`). The run summary shows the version it picked.
+It updates `Cargo.toml`, `Cargo.lock` and the `tool_version` in the example outputs, runs the tests (only `cargo check` when main's CI already passed on that commit), commits `release: v<version>` to `main`, pushes the tag and starts Publish release. The run summary shows the version it picked.
 
 How the version is picked, from the current one:
 
@@ -63,5 +63,3 @@ A PR opened with a workflow's default token gets no CI, so the workflow uses a t
    ```
 
 Without it, the PR is still opened but CI does not run on it (and the repository must allow GitHub Actions to create pull requests: Settings → Actions → General).
-
-The docs site is published from release and prerelease tags; see [docs/README.md](docs/README.md#published-versions).
