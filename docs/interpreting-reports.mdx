@@ -164,3 +164,15 @@ To leave some scripts out of code health altogether, such as generated code, use
 Cross-group dependencies are dependency edges that cross the group boundaries defined in `[groups]`. They are informational — only those matched by `[[policy.forbidden_dependencies]]` rules become policy findings.
 
 Use the cross-group dependency list to spot coupling that surprises you, even if it doesn't yet violate a rule. Consider whether to encode new forbidden rules.
+
+---
+
+## What it can't see
+
+- A dynamic `load(variable)` is no edge; only a string such as
+  `load("res://...")` is.
+- Only `.gd` files become graph edges; `.tres` resources are tracked apart
+  (their `ExtResource` references).
+- Two scripts with the same `class_name` are a parser warning, not told apart.
+- In a script gdanalyzer can't fully analyze, and for signals, names are
+  matched as text.
