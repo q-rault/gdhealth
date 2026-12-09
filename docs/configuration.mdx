@@ -8,6 +8,11 @@ section below is a part of it: `[thresholds]` is `[health.thresholds]`,
 `[groups]` is `[health.groups]`, and so on. Without any, the defaults below
 apply.
 
+gdhealth alone, without GDSuite, reads the same sections from `gdhealth.toml`
+at the project root (or `--config <path>`), without the `health.` prefix. Keep
+them in one file: when `gdsuite.toml` has a `[health]` section, a
+`gdhealth.toml` next to it is ignored, with a warning, not merged.
+
 The most common changes:
 
 - **A limit is too strict for your team**: raise it in [`[health.thresholds]`](#thresholds).

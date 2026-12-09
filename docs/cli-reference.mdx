@@ -51,6 +51,40 @@ a finding's severity, so a finding neither turns critical nor passes as time goe
 
 ---
 
+## Other subcommands
+
+`health` bundles the others; each also runs alone:
+
+| Command | What it does |
+|---|---|
+| `gdhealth graph` | The file dependency graph |
+| `gdhealth metrics` | File and function complexity metrics, plus duplicate-code hints |
+| `gdhealth policy` | Architecture and threshold policies |
+| `gdhealth risk <revspec>` | Scores a commit or a `base..head` range for defect risk, from the diff's shape alone (size, spread across files and folders, author experience), compared with the repository's recent commits. A heuristic to focus review, not a validated defect predictor |
+| `gdhealth validate-defects` | Checks whether the hotspot score matches the files that had real bugs (from fix-like commit messages); says "insufficient data" on small or young repositories rather than a misleading number |
+
+Each takes `--root`, `--format`, `--output` and `--fail-on` (which `risk` and
+`validate-defects`, diagnostic only, ignore); `risk` and `validate-defects`
+also take `--no-git`. The formats:
+
+| Format | `graph` | `metrics` | `policy` | `health` |
+|---|:-:|:-:|:-:|:-:|
+| `text` | ✓ | ✓ | ✓ | ✓ |
+| `json` | ✓ | ✓ | ✓ | ✓ |
+| `dot` | ✓ | | | |
+| `emerge-json` | ✓ | | | |
+| `emerge-html` | ✓ | | | |
+
+`emerge-html` writes a self-contained viewer to `reports/code-health/browser/`.
+
+Git signals, `risk`, `validate-defects`, duplicate-code detection and the
+`suggested_fix` field are new and still settling: read their exact fields as
+information, not a stable API. The split-file suggestion is conservative on
+purpose: when its community detection breaks a file into many small pieces
+rather than 2 to 6, it suggests nothing.
+
+---
+
 ## `--fail-on` severity levels
 
 | Value | Triggers on |
