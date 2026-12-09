@@ -2,6 +2,11 @@
 //! the discovered scripts as its nodes. A scene or resource a script uses
 //! stands for the scripts in it, so that `a.gd` preloading `level.tscn`,
 //! whose root runs `b.gd`, is `a.gd → b.gd`.
+//!
+//! Names (`class_name`s and autoloads) come from gdanalyzer's analysis
+//! where it understands the script, and from the text otherwise: the
+//! analysis tells a class from a node path or a local named like it, and
+//! finds the scripts a script uses only through a type.
 
 use crate::analysis::{analyze_file_graph, build_entity_scan};
 use crate::cli::CommandOptions;
@@ -21,16 +26,38 @@ pub fn build_graph(config: &Config, options: &CommandOptions) -> Result<GraphRep
     let parsed_files = parse_project_files(root, &files)?;
     let mut parser_warnings = collect_class_warnings(&parsed_files);
     let project = Graph::build(root);
+    let analyzed = gdanalyzer::project::Project::open(root);
     let scripts: BTreeSet<&str> = files.iter().map(|file| file.path.as_str()).collect();
 
     let mut edges = Vec::new();
     for file in &files {
         let mut seen = BTreeSet::new();
+        let exact = gdanalyzer::uses::script_uses(&analyzed, &res(&file.path));
+        let mut used_files: Vec<(String, DependencyKind, usize)> = Vec::new();
         for used in project.uses(&res(&file.path)) {
-            let Some(to) = used.to.strip_prefix("res://") else {
+            let Some(kind) = kind_of(used.kind) else {
                 continue;
             };
-            let Some(kind) = kind_of(used.kind) else {
+            // The analysis says which names are scripts; an autoloaded scene
+            // is still the text's.
+            let by_name = matches!(kind, DependencyKind::ClassName | DependencyKind::Autoload);
+            if exact.is_some() && by_name && used.to.ends_with(".gd") {
+                continue;
+            }
+            used_files.push((used.to.clone(), kind, used.line));
+        }
+        for used in exact.iter().flatten() {
+            let kind = match used.kind {
+                gdanalyzer::uses::UseKind::ClassName => DependencyKind::ClassName,
+                gdanalyzer::uses::UseKind::Autoload => DependencyKind::Autoload,
+                gdanalyzer::uses::UseKind::Type => DependencyKind::Type,
+            };
+            used_files.push((used.path.clone(), kind, used.line.max(1) as usize));
+        }
+        used_files.sort_by_key(|(_, _, line)| *line);
+        for (to, kind, line) in used_files {
+            let used = UsedFile { to, line };
+            let Some(to) = used.to.strip_prefix("res://") else {
                 continue;
             };
             let targets = if scripts.contains(to) {
@@ -101,6 +128,12 @@ pub fn build_graph(config: &Config, options: &CommandOptions) -> Result<GraphRep
     report.entity_scan = Some(build_entity_scan(root, &report, &[])?);
 
     Ok(report)
+}
+
+/// A file a script uses, from the text or from the analysis.
+struct UsedFile {
+    to: String,
+    line: usize,
 }
 
 fn res(path: &str) -> String {
@@ -230,7 +263,8 @@ fn kind_rank(kind: &DependencyKind) -> usize {
         DependencyKind::Folder => 5,
         DependencyKind::ClassName => 6,
         DependencyKind::Autoload => 7,
-        DependencyKind::UnknownScriptReference => 8,
+        DependencyKind::Type => 8,
+        DependencyKind::UnknownScriptReference => 9,
     }
 }
 

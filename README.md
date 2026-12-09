@@ -183,7 +183,7 @@ Advanced features (browser graph, DOT export, entity scan) are gdhealth-specific
 
 ## Current limits
 
-- GDScript is parsed with [gdsyntax](https://crates.io/crates/gdsyntax), a port of Godot's parser, but there is no type or semantic analysis: signals and `class_name` references are matched by name
+- GDScript is parsed with [gdsyntax](https://crates.io/crates/gdsyntax), a port of Godot's parser. The dependency graph's `class_name` and autoload edges come from [gdanalyzer](https://crates.io/crates/gdanalyzer)'s analysis where it understands the script: a node path (`$Health`) or a local named like a class is no edge, and a script used only through a type (`spawner.make().hp`) is a `Type` edge. In a script with analysis errors, and for signals, names are matched as text
 - A file with syntax errors is still measured, minus the code the parser could not read; each such file gets a `syntax error` parser warning
 - Dynamic `load(variable)` calls are not resolved (only string-literal `load("res://...")` is)
 - Only `.gd` dependencies become graph edges (`.tres` resource references are tracked separately via `ExtResource` scanning)
