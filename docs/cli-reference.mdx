@@ -4,8 +4,8 @@ description: All gdhealth subcommands, flags, output formats, and exit codes.
 ---
 
 `gdsuite health` runs gdhealth's `health` command, which writes the full
-report. Arguments after `--` replace it, so start them with `health`:
-`gdsuite health -- health --compare main`. To fail `gdsuite check` on
+report. Its options work as they are: `gdsuite health --compare main`. Start
+with another subcommand to run it instead: `gdsuite health graph`. To fail `gdsuite check` on
 findings, set [`health_fail_on`](/code-health#fail-the-check-on-findings) rather than
 `--fail-on`.
 ### `gdhealth health`
