@@ -46,7 +46,9 @@ After a stable release, Publish release starts gdsuite's pin-tools workflow, whi
 
 ### Following gdsyntax: `DEPENDENCY_PR_TOKEN`
 
-**Update gdsyntax** (`.github/workflows/update-gdsyntax.yml`) keeps one PR open, on the `auto/update-gdsyntax` branch, that moves the `gdsyntax = "..."` requirement in `Cargo.toml` and `Cargo.lock` to gdsyntax's latest stable release. gdsyntax's Publish release starts it in gdhealth, gdtest and gdtidy after each stable release; it can also be run from the Actions tab. Once CI passes on its latest commit, **Merge gdsyntax PR** (`.github/workflows/merge-update-gdsyntax.yml`) merges it with `DEPENDENCY_PR_TOKEN`. If CI fails on the PR, the new gdsyntax needs changes: push them to that branch, and it merges once CI passes. Merging the PR does not release this tool: run Cut release for that.
+**Update gdsyntax** (`.github/workflows/update-gdsyntax.yml`, which calls gdsuite's reusable `update-crate.yml`) keeps one PR open, on the `auto/update-gdsyntax` branch, that moves the `gdsyntax = "..."` requirement in `Cargo.toml` and `Cargo.lock` to gdsyntax's latest stable release. gdsyntax's Publish release starts it in gdhealth, gdtest and gdtidy after each stable release; it can also be run from the Actions tab. Once CI passes on its latest commit, **Merge automatic PRs** (`.github/workflows/merge-auto-prs.yml`, which calls gdsuite's reusable `merge-auto-pr.yml`) merges it with `DEPENDENCY_PR_TOKEN`. If the PR changed nothing but `Cargo.toml` and `Cargo.lock`, it then starts Cut release with a patch bump, so the update reaches the next repository without a click. If CI fails on the PR, push the needed changes to its branch: it merges once CI passes, and releasing is then yours (Cut release).
+
+**Update gdanalyzer** (`.github/workflows/update-gdanalyzer.yml`) does the same for gdanalyzer, on the `auto/update-gdanalyzer` branch, with the same token; gdanalyzer's Publish release starts it.
 
 A PR opened with a workflow's default token gets no CI, so the workflow uses a token of yours. One token serves the three tools:
 
