@@ -131,9 +131,9 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "gdanalyzer"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88934610164d7940d301822e01589ba6ab4e65c333e8c109310406e732b49de2"
+checksum = "d1ad568ac43ac8c3833281809ebe24a9fb430e0f5b23c03cd6f9ff66ea4ac506"
 dependencies = [
  "gdsyntax",
  "serde_json",
