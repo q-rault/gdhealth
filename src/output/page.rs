@@ -272,6 +272,7 @@ fn how(kind: &DependencyKind) -> &'static str {
         DependencyKind::Load => "load",
         DependencyKind::ClassName => "class",
         DependencyKind::Autoload => "autoload",
+        DependencyKind::Type => "type",
         DependencyKind::Scene => "scene",
         DependencyKind::Folder => "folder",
         DependencyKind::UnknownScriptReference => "path",

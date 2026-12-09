@@ -41,6 +41,9 @@ pub enum DependencyKind {
     ClassName,
     /// An autoload used by name.
     Autoload,
+    /// Another script reached only through a type, as gdanalyzer resolved
+    /// it: `spawner.make().hp` when `make()` returns an `Enemy`.
+    Type,
     /// A script of a scene or resource the script uses.
     Scene,
     /// A script of a folder the script loads from.

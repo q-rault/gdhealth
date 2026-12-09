@@ -933,6 +933,7 @@ fn dependency_kind_label(kind: &DependencyKind) -> &'static str {
         DependencyKind::UnknownScriptReference => "unknown_script_reference",
         DependencyKind::ClassName => "class_name",
         DependencyKind::Autoload => "autoload",
+        DependencyKind::Type => "type",
         DependencyKind::Scene => "scene_node",
         DependencyKind::Folder => "folder",
     }
